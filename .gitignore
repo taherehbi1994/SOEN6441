@@ -1,9 +1,27 @@
+# Compiled / logs
 *.class
 *.tasty
 *.log
-
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
+
 # Secrets (Mastodon token)
 .env
 *.env
+
+# sbt / Play build output
+target/
+project/target/
+project/project/
+logs/
+RUNNING_PID
+.bsp/
+.bloop/
+.metals/
+
+# IDE (IntelliJ / VS Code)
+.idea/
+*.iml
+.vscode/
+
+# Mac
+.DS_Store
