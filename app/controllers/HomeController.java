@@ -25,5 +25,9 @@ public class HomeController extends Controller {
     public Result tutorial() {
         return ok(views.html.tutorial.render());
     }
+    
+    public Result hello(String name) {
+    	  return ok(views.html.hello.render(name));
+    }
 
 }

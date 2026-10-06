@@ -11,3 +11,15 @@ crossScalaVersions := Seq("2.13.18", "3.3.8")
 scalaVersion := crossScalaVersions.value.head
 
 libraryDependencies += guice
+
+// Compile first, so the generated view and route classes exist
+EclipseKeys.preTasks := Seq(Compile / compile, Test / compile)
+
+// Plain Java project (no Scala IDE needed)
+EclipseKeys.projectFlavor := EclipseProjectFlavor.Java
+
+// Put the compiled template and route classes on the Eclipse classpath
+EclipseKeys.createSrc := EclipseCreateSrc.ValueSet(
+  EclipseCreateSrc.ManagedClasses,
+  EclipseCreateSrc.ManagedResources
+)
