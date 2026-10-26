@@ -30,3 +30,5 @@ RUNNING_PID
 
 # Mac
 .DS_Store
+/bin/
+.metadata/
