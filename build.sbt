@@ -11,6 +11,7 @@ crossScalaVersions := Seq("2.13.18", "3.3.8")
 scalaVersion := crossScalaVersions.value.head
 
 libraryDependencies += guice
+libraryDependencies += ws
 
 // Compile first, so the generated view and route classes exist
 EclipseKeys.preTasks := Seq(Compile / compile, Test / compile)
