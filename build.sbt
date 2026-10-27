@@ -12,6 +12,7 @@ scalaVersion := crossScalaVersions.value.head
 
 libraryDependencies += guice
 libraryDependencies += ws
+libraryDependencies += "org.jsoup" % "jsoup" % "1.17.2"
 
 // Compile first, so the generated view and route classes exist
 EclipseKeys.preTasks := Seq(Compile / compile, Test / compile)

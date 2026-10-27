@@ -45,6 +45,7 @@ body {
   margin: 0 auto;
   padding: 0 1.5rem;
 }
+
 /* //////////////////////////////////////////////// */
 .site-header {
   background: rgba(255, 255, 255, 0.9);
@@ -208,4 +209,210 @@ main.container {
   color: var(--text-muted);
   font-size: 0.875rem;
   background: var(--bg-card);
+}
+
+/* ==========================================================================
+    Results page
+   ========================================================================== */
+
+.feed {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.feed-back {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary-light);
+  color: var(--primary-hover);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.feed-back:hover {
+  background: #c7d2fe;
+}
+
+.feed-title {
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-main);
+}
+
+.feed-tag {
+  color: var(--primary);
+}
+
+.feed-count {
+  margin: 0.375rem 0 1.75rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.feed-empty {
+  padding: 2rem;
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.feed-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* //////////////////////////////////////////////// */
+.post-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.375rem;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.post-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.post-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.post-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.post-author {
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.post-acct {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.post-text {
+  margin-bottom: 1rem;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.post-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.post-badge {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.post-link {
+  margin-left: auto;
+  color: var(--primary-hover);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.post-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .post-link {
+    margin-left: 0;
+  }
+}
+/* ===== Results page: quick search ===== */
+.feed-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 480px;
+  margin-bottom: 2rem;
+  padding: 0.375rem 0.375rem 0.375rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.feed-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+.feed-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text-main);
+  padding: 0.5rem 0;
+}
+
+.feed-search button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 0.6rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.feed-search button:hover {
+  background: var(--primary-hover);
+}
+
+/* ===== Results page: author colors ===== */
+.avatar-0 { background: #6366f1; }
+.avatar-1 { background: #0ea5e9; }
+.avatar-2 { background: #10b981; }
+.avatar-3 { background: #f59e0b; }
+.avatar-4 { background: #ec4899; }
+.avatar-5 { background: #8b5cf6; }
+
+.post-badge-visibility {
+  text-transform: capitalize;
 }

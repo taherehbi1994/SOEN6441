@@ -1,0 +1,58 @@
+@*
+ * Results page: shows the posts found for a hashtag.
+ * @author Tahereh Bijani
+ *@
+@(hashtag: String, posts: java.util.List[models.Post])
+
+@formatDate(instant: java.time.Instant) = @{
+    java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm")
+        .withZone(java.time.ZoneId.systemDefault())
+        .format(instant)
+}
+
+@main("#" + hashtag + " - MAWA") {
+    <section class="feed">
+        <form class="feed-search" action="/hashtag" method="get" role="search">
+            <span class="search-hash" aria-hidden="true">#</span>
+            <input type="text" name="hashtag" value="@hashtag"
+                   aria-label="Hashtag, without the # sign"
+                   autocomplete="off" spellcheck="false">
+            <button type="submit">Search</button>
+        </form>
+
+        <h1 class="feed-title">Posts tagged <span class="feed-tag">#@hashtag</span></h1>
+        <p class="feed-count">@posts.size @if(posts.size == 1) {post} else {posts} found</p>
+
+        @if(posts.isEmpty) {
+            <div class="feed-empty">No posts found for #@hashtag. Try another hashtag.</div>
+        } else {
+            <ol class="feed-list">
+            @for(post <- posts) {
+                <li class="post-card">
+                    <header class="post-head">
+                        <span class="post-avatar avatar-@java.lang.Math.floorMod(post.getAuthor.getAcct.hashCode, 6)"
+                              aria-hidden="true">@post.getAuthor.getDisplayName.take(1)</span>
+                        <div>
+                            <div class="post-author">@post.getAuthor.getDisplayName</div>
+                            <div class="post-acct">@("@" + post.getAuthor.getAcct)</div>
+                        </div>
+                    </header>
+
+                    <p class="post-text">@post.getContent</p>
+
+                    <footer class="post-foot">
+                        @if(post.getCreatedAt != null) {
+                            <time>@formatDate(post.getCreatedAt)</time>
+                        }
+                        @if(!post.getLanguage.isEmpty) {
+                            <span class="post-badge">@post.getLanguage</span>
+                        }
+                        <span class="post-badge post-badge-visibility">@post.getVisibility</span>
+                        <a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
+                    </footer>
+                </li>
+            }
+            </ol>
+        }
+    </section>
+}
