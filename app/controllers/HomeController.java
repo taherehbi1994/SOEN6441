@@ -48,8 +48,9 @@ public class HomeController extends Controller {
 						for (JsonNode status : response.asJson()) {
 							posts.add(Post.fromJson(status));
 						}
-						return ok(posts.stream().map(Post::toString)
-								.collect(Collectors.joining("\n\n")));
+						return ok(views.html.results.render(tag, posts));
+						//return ok(posts.stream().map(Post::toString)
+								//.collect(Collectors.joining("\n\n")));
 					} else {
 						return badRequest("Failed to fetch data");
 					}

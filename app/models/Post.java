@@ -3,6 +3,7 @@ package models;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import org.jsoup.Jsoup;
 
 public class Post {
 
@@ -26,9 +27,10 @@ public class Post {
     }
 
     public static Post fromJson(JsonNode json) {
-	return new Post(json.path("id").asText(""), Account.fromJson(json.path("account")),
-		parseDate(json.path("created_at").asText("")), json.path("language").asText(""),
-		json.path("content").asText(""), json.path("url").asText(""), json.path("visibility").asText(""));
+    	 return new Post(json.path("id").asText(""), Account.fromJson(json.path("account")),
+    	            parseDate(json.path("created_at").asText("")), json.path("language").asText(""),
+    	            Jsoup.parse(json.path("content").asText("")).text(), json.path("url").asText(""),
+    	            json.path("visibility").asText(""));
     }
 
     private static Instant parseDate(String isoDate) {
