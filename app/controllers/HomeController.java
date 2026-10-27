@@ -17,7 +17,7 @@ import models.Post;
 public class HomeController extends Controller {
 
 	// =========================== Constants ===========================//
-	private final int requestLimit = 2;
+	private final int REQUEST_LIMIT =  40;
 
 	private final WSClient ws;
 	private final String instanceUrl;
@@ -41,7 +41,7 @@ public class HomeController extends Controller {
 
 		return ws.url(url).addHeader("Accept", "application/json")
 				.addHeader("Authorization", "Bearer " + accessToken)
-				.addQueryParameter("limit", String.valueOf(requestLimit)).get()
+				.addQueryParameter("limit", String.valueOf(REQUEST_LIMIT)).get()
 				.thenApply(response -> {
 					if (response.getStatus() == Http.Status.OK) {
 						List<Post> posts = new ArrayList<>();
