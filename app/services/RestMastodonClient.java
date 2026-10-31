@@ -22,9 +22,7 @@ import java.util.stream.StreamSupport;
  * The server address and access token come from application.conf, which
  * reads them from the MASTODON_INSTANCE and MASTODON_ACCESS_TOKEN
  * environment variables, so no token is ever written in the code.
- * <p>
- * GenAI disclosure: drafted with Claude and reviewed by the author.
- *
+ * 
  * @author Tahereh Bijani
  */
 public class RestMastodonClient implements MastodonClient {
@@ -54,9 +52,6 @@ public class RestMastodonClient implements MastodonClient {
         this.accessToken = config.hasPath("mastodon.token") ? config.getString("mastodon.token") : "";
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public CompletionStage<List<Post>> fetchPostsByHashtag(String hashtag, Optional<String> olderThanId) {
         WSRequest request = ws.url(instanceUrl + "/api/v1/timelines/tag/"

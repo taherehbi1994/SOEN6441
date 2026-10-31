@@ -17,6 +17,8 @@ import services.MastodonClient;
 import java.util.Optional;
 import java.util.Optional;
 
+import services.SearchService;
+
 public class HomeController extends Controller {
 
 	// =========================== Constants ===========================//
@@ -25,16 +27,22 @@ public class HomeController extends Controller {
 	//private final WSClient ws;
 	//private final String instanceUrl;
 	//private final String accessToken;
-	private final MastodonClient mastodonClient;
-
+	
+	
+	// This was added to connect to the SearchService
+	//private final MastodonClient mastodonClient;
+	private final SearchService searchService;
 	@Inject
 //	public HomeController(WSClient ws) {
 //		this.ws = ws;
 //		this.instanceUrl = System.getenv("MASTODON_INSTANCE");
 //		this.accessToken = System.getenv("MASTODON_ACCESS_TOKEN");
 //	}
-	public HomeController(MastodonClient mastodonClient) {
-	    this.mastodonClient = mastodonClient;
+//	public HomeController(MastodonClient mastodonClient) {
+//	    this.mastodonClient = mastodonClient;
+//	}
+	public HomeController(SearchService searchService) {
+	    this.searchService = searchService;
 	}
 
 	public Result index() {
@@ -43,7 +51,7 @@ public class HomeController extends Controller {
 
 	public CompletionStage<Result> fetchHashtagTimeline(String hashtag) {
 		String tag = hashtag.startsWith("#") ? hashtag.substring(1) : hashtag;
-		return mastodonClient.fetchPostsByHashtag(tag, Optional.empty())
+		return searchService.searchPosts(tag, Optional.empty())
 				.thenApply(posts -> ok(views.html.results.render(tag, posts)))
 				.exceptionally(error -> badRequest("Failed to fetch data"));
 	}

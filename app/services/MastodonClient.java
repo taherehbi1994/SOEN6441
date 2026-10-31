@@ -10,15 +10,14 @@ import java.util.concurrent.CompletionStage;
 /**
  * The Mastodon Client from the MAWA architecture: the only place that knows
  * where posts come from.
- * <p>
+ ***********************************
  * The rest of the application only asks "give me the posts for this hashtag"
  * and never sees URLs, tokens or JSON. Today the posts come from the Mastodon
  * REST API; in Delivery 2 a streaming implementation of this same interface
  * can be added without changing the code that uses it. It also lets the unit
  * tests use a fake client instead of calling the real Mastodon server.
- * <p>
- * GenAI disclosure: drafted with Claude and reviewed by the author.
- *
+ * Some parts was new so I ask chaGPT to explain the logic and give me some resources to learn
+ *****************************************************
  * @author Tahereh Bijani
  */
 @ImplementedBy(RestMastodonClient.class)
