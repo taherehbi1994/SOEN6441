@@ -1,8 +1,9 @@
 @*
  * Results page: shows the posts found for a hashtag.
  * @author Tahereh Bijani
+ * @author Maliheh Sharafi
  *@
-@(hashtag: String, posts: java.util.List[models.Post])
+@(hashtag: String, posts: java.util.List[models.Post], overallSentiment: models.Sentiment)
 
 @formatDate(instant: java.time.Instant) = @{
     java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm")
@@ -20,8 +21,21 @@
             <button type="submit">Search</button>
         </form>
 
-        <h1 class="feed-title">Posts tagged <span class="feed-tag">#@hashtag</span></h1>
-        <p class="feed-count">@posts.size @if(posts.size == 1) {post} else {posts} found</p>
+        <div class="feed-header-bar" style="display: flex; justify-content: space-between; align-items: center; margin: 1.5rem 0 1rem 0;">
+            <div>
+                <h1 class="feed-title" style="margin: 0;">Posts tagged <span class="feed-tag">#@hashtag</span></h1>
+                <p class="feed-count" style="margin: 4px 0 0 0; color: #64748b;">@posts.size @if(posts.size == 1) {post} else {posts} found</p>
+            </div>
+
+            @if(!posts.isEmpty) {
+                <div class="sentiment-pill @overallSentiment.getCssClass"
+                     style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 9999px; background-color: @overallSentiment.getColor()15; border: 1.5px solid @overallSentiment.getColor(); color: @overallSentiment.getColor(); font-weight: 600;">
+                    <span style="font-size: 1.25rem;">@overallSentiment.getEmoji</span>
+                    <span style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em;">@overallSentiment.getLabel</span>
+                    <span style="font-family: monospace; font-size: 1.2rem; font-weight: bold; margin-left: 4px;">@overallSentiment.getEmoticon</span>
+                </div>
+            }
+        </div>
 
         @if(posts.isEmpty) {
             <div class="feed-empty">No posts found for #@hashtag. Try another hashtag.</div>

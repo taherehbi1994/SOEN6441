@@ -1,6 +1,7 @@
 package controllers;
 
 import javax.inject.Inject;
+import models.Sentiment;
 import play.mvc.*;
 import play.libs.ws.WSClient;
 import java.net.URLEncoder;
@@ -15,6 +16,8 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import models.Post;
+import services.SentimentAnalyzer;
+
 import services.MastodonClient;
 import java.util.Optional;
 
@@ -32,8 +35,15 @@ public class HomeController extends Controller {
 
 	// This was added to connect to the SearchService
 	private final SearchService searchService;
+	private final SentimentAnalyzer sentimentAnalyzer;
+
 
 	@Inject
+	public HomeController(WSClient ws, SentimentAnalyzer sentimentAnalyzer) {
+		this.ws = ws;
+        this.sentimentAnalyzer = sentimentAnalyzer;
+        this.instanceUrl = System.getenv("MASTODON_INSTANCE");
+		this.accessToken = System.getenv("MASTODON_ACCESS_TOKEN");
 	public HomeController(SearchService searchService) {
 		this.searchService = searchService;
 	}
@@ -42,6 +52,15 @@ public class HomeController extends Controller {
 		return ok(views.html.index.render());
 	}
 
+
+	/**
+	 * Fetches the Mastodon timeline for a given hashtag, performs sentiment analysis
+	 * on the retrieved posts using Java Streams, and renders the results page.
+	 *
+	 * @param hashtag raw hashtag query string from search input
+	 * @return CompletionStage containing the rendered Result
+	 * @author Maliheh Sharafi
+	 */
 	public CompletionStage<Result> fetchHashtagTimeline(String hashtag) {
 
 		Optional<Result> validationError = validateHashtag(hashtag);
@@ -68,7 +87,15 @@ public class HomeController extends Controller {
 							return notFound(views.html.error.render(Http.Status.NOT_FOUND, "No posts found for hashtag: #" + tag));
 						}
 
-						return ok(views.html.results.render(tag, posts));
+						// Extract post contents using Java Streams API
+						List<String> contents = posts.stream()
+								.map(Post::getContent)
+								.toList();
+
+						// Calculate overall timeline sentiment
+						Sentiment overallSentiment = sentimentAnalyzer.analyzeTimeline(contents);
+
+						return ok(views.html.results.render(tag, posts, overallSentiment));
 					} else if (response.getStatus() == Http.Status.UNAUTHORIZED) {
 						return unauthorized(views.html.error.render(Http.Status.UNAUTHORIZED, "Mastodon authentication failed. Please verify access token."));
 					} else {

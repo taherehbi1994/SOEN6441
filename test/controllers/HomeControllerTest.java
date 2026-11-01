@@ -13,6 +13,7 @@ import play.libs.ws.WSResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import play.test.Helpers;
+import services.SentimentAnalyzer;
 
 import static org.junit.Assert.assertEquals;
 import static play.mvc.Http.Status.OK;
@@ -25,13 +26,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for HomeController covering search functionality and error handling.
+ * Unit and integration tests for {@link HomeController}.
  *
  * @author Tahereh Bijani (initial setup)
  * @author Maliheh Sharafi (error handling and sentiment analysis)
  */
 public class HomeControllerTest extends WithApplication {
 
+    private WSClient mockWs;
     private WSRequest mockWsRequest;
     private HomeController controller;
 
@@ -47,14 +49,15 @@ public class HomeControllerTest extends WithApplication {
      */
     @Before
     public void setUp() {
-        WSClient mockWs = mock(WSClient.class);
+        mockWs = mock(WSClient.class);
         mockWsRequest = mock(WSRequest.class);
 
         when(mockWs.url(anyString())).thenReturn(mockWsRequest);
         when(mockWsRequest.addHeader(anyString(), anyString())).thenReturn(mockWsRequest);
         when(mockWsRequest.addQueryParameter(anyString(), anyString())).thenReturn(mockWsRequest);
 
-        controller = new HomeController(mockWs);
+        SentimentAnalyzer sentimentAnalyzer = new SentimentAnalyzer();
+        controller = new HomeController(mockWs, sentimentAnalyzer);
     }
 
     @Test
@@ -68,8 +71,8 @@ public class HomeControllerTest extends WithApplication {
     }
 
     /**
-     * Tests that when Mastodon returns posts successfully, the controller
-     * processes them and renders the results view with HTTP 200 OK.
+     * Tests that fetching a hashtag timeline successfully parses posts,
+     * evaluates sentiment, and returns 200 OK.
      *
      * @author Maliheh Sharafi
      */
@@ -84,8 +87,12 @@ public class HomeControllerTest extends WithApplication {
                 .put("id", "12345")
                 .put("content", "<p>Exploring #java with play framework</p>")
                 .put("created_at", "2026-03-30T10:00:00.000Z")
+                .put("url", "https://mastodon.social/@testuser/12345")
+                .put("language", "en")
+                .put("visibility", "public")
                 .set("account", mapper.createObjectNode()
                         .put("username", "testuser")
+                        .put("acct", "testuser")
                         .put("display_name", "Test User")));
 
         when(mockRes.getStatus()).thenReturn(Http.Status.OK);
@@ -97,6 +104,7 @@ public class HomeControllerTest extends WithApplication {
         assertEquals(Http.Status.OK, result.status());
         String body = Helpers.contentAsString(result);
         assertTrue(body.contains("java"));
+        assertTrue(body.contains("sentiment-pill") || body.contains(":-|") || body.contains(":-)") || body.contains(":-("));
     }
 
     /**
@@ -233,6 +241,7 @@ public class HomeControllerTest extends WithApplication {
         String body = Helpers.contentAsString(result);
         assertTrue(body.contains("Invalid hashtag format"));
     }
+
 
 
 }
