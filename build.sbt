@@ -25,3 +25,6 @@ EclipseKeys.createSrc := EclipseCreateSrc.ValueSet(
   EclipseCreateSrc.ManagedClasses,
   EclipseCreateSrc.ManagedResources
 )
+libraryDependencies += "org.mockito" % "mockito-core" % "5.11.0" % Test
+
+jacocoExcludes := Seq("router*", "views*", "controllers.Reverse*", "controllers.javascript*", "*Routes*")
