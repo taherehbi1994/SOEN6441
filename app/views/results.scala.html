@@ -2,12 +2,17 @@
  * Results page: shows the posts found for a hashtag.
  * @author Tahereh Bijani
  *@
-@(hashtag: String, posts: java.util.List[models.Post])
+@(hashtag: String, page: models.PostPage)
 
 @formatDate(instant: java.time.Instant) = @{
     java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm")
         .withZone(java.time.ZoneId.systemDefault())
         .format(instant)
+}
+
+@pageUrl(param: String, cursor: String) = @{
+    "/hashtag?hashtag=" + java.net.URLEncoder.encode(hashtag, java.nio.charset.StandardCharsets.UTF_8) +
+    "&" + param + "=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8)
 }
 
 @main("#" + hashtag + " - MAWA") {
@@ -21,13 +26,13 @@
         </form>
 
         <h1 class="feed-title">Posts tagged <span class="feed-tag">#@hashtag</span></h1>
-        <p class="feed-count">@posts.size @if(posts.size == 1) {post} else {posts} found</p>
+        <p class="feed-count">Showing @page.posts.size @if(page.posts.size == 1) {post} else {posts}</p>
 
-        @if(posts.isEmpty) {
+        @if(page.posts.isEmpty) {
             <div class="feed-empty">No posts found for #@hashtag. Try another hashtag.</div>
         } else {
             <ol class="feed-list">
-            @for(post <- posts) {
+            @for(post <- page.posts) {
                 <li class="post-card">
                     <header class="post-head">
                         <span class="post-avatar avatar-@java.lang.Math.floorMod(post.getAuthor.getAcct.hashCode, 6)"
@@ -53,6 +58,19 @@
                 </li>
             }
             </ol>
+        }
+
+		<nav class="feed-pager" aria-label="Pagination" style="display: flex; justify-content: center; gap: 1rem; margin: 2rem 0;">
+			 
+        @if(page.newerCursor.isPresent || page.olderCursor.isPresent) {
+            <nav class="feed-pager" aria-label="Pagination">
+                @if(page.newerCursor.isPresent) {
+                    <a class="pager-link pager-newer" href="@pageUrl("min_id", page.newerCursor.get)">&larr; Previous</a>
+                }
+                @if(page.olderCursor.isPresent) {
+                    <a class="pager-link pager-older" href="@pageUrl("max_id", page.olderCursor.get)">Next &rarr;</a>
+                }
+            </nav>
         }
     </section>
 }

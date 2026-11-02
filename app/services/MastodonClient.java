@@ -1,11 +1,11 @@
 package services;
 
-import com.google.inject.ImplementedBy;
-import models.Post;
-
-import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletionStage;
+
+import com.google.inject.ImplementedBy;
+
+import models.PostPage;
 
 /**
  * The Mastodon Client from the MAWA architecture: the only place that knows
@@ -32,5 +32,6 @@ public interface MastodonClient {
      *                    empty for the first page of results
      * @return the posts, newest first, once they have been received
      */
-    CompletionStage<List<Post>> fetchPostsByHashtag(String hashtag, Optional<String> olderThanId);
+	CompletionStage<PostPage> fetchPostsByHashtag(String hashtag, Optional<String> maxId, Optional<String> minId);
+
 }
