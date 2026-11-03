@@ -23,7 +23,7 @@ import java.util.stream.StreamSupport;
  * reads them from the MASTODON_INSTANCE and MASTODON_ACCESS_TOKEN
  * environment variables, so no token is ever written in the code.
  * 
- * @author Tahereh Bijani
+ * @author
  */
 public class RestMastodonClient implements MastodonClient {
 
@@ -39,12 +39,7 @@ public class RestMastodonClient implements MastodonClient {
     /** Access token of the team's Mastodon application. */
     private final String accessToken;
 
-    /**
-     * Creates the client. Play provides the WSClient and the configuration.
-     *
-     * @param ws     Play's HTTP client
-     * @param config the application configuration
-     */
+
     @Inject
     public RestMastodonClient(WSClient ws, Config config) {
         this.ws = ws;
@@ -65,13 +60,7 @@ public class RestMastodonClient implements MastodonClient {
         return request.get().thenApply(this::toPosts);
     }
 
-    /**
-     * Turns Mastodon's answer into posts, or fails if Mastodon returned an error.
-     *
-     * @param response the HTTP response from Mastodon
-     * @return the posts contained in the response
-     * @throws MastodonApiException if the status code is not 200
-     */
+
     private List<Post> toPosts(WSResponse response) {
         if (response.getStatus() != Http.Status.OK) {
             throw new MastodonApiException(response.getStatus());
