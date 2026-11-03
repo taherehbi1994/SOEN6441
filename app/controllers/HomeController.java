@@ -18,6 +18,7 @@ import java.util.Optional;
 
 import services.SearchService;
 
+
 public class HomeController extends Controller {
 
 	// This was added to connect to the SearchService
