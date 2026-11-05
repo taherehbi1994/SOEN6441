@@ -49,10 +49,10 @@ public class SentimentAnalyzerTest{
      */
     @Test
     public void testAnalyzePost_NullOrEmptyContent_ReturnsNeutral() {
-        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePost(null));
-        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePost(""));
-        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePost("   "));
-        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePost("<p>   </p>"));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzeSinglePost(null));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzeSinglePost(""));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzeSinglePost("   "));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzeSinglePost("<p>   </p>"));
     }
 
     /**
@@ -63,7 +63,7 @@ public class SentimentAnalyzerTest{
     @Test
     public void testAnalyzePost_NoSentimentTokens_ReturnsNeutral() {
         String post = "<p>The package was delivered this morning at ten o'clock.</p>";
-        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePost(post));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzeSinglePost(post));
     }
 
     /**
@@ -74,10 +74,10 @@ public class SentimentAnalyzerTest{
     @Test
     public void testAnalyzePost_HappyTokensAboveThreshold_ReturnsHappy() {
         String post = "<p>This is a <b>great</b>, awesome, and wonderful joy! Only a tiny bit bad.</p>";
-        assertEquals(Sentiment.HAPPY, analyzer.analyzePost(post));
+        assertEquals(Sentiment.HAPPY, analyzer.analyzeSinglePost(post));
 
         String emojiPost = "<p>Loving this update :-) ❤️ 👍</p>";
-        assertEquals(Sentiment.HAPPY, analyzer.analyzePost(emojiPost));
+        assertEquals(Sentiment.HAPPY, analyzer.analyzeSinglePost(emojiPost));
     }
 
     /**
@@ -89,11 +89,11 @@ public class SentimentAnalyzerTest{
     public void testAnalyzePost_SadTokensAboveThreshold_ReturnsSad() {
         // Tokens: terrible, awful, worst, broken, good => 4 sad / 5 decisive = 80% > 70%
         String post = "<p>Terrible, awful, worst breakdown! Everything is broken. Good coffee though.</p>";
-        assertEquals(Sentiment.SAD, analyzer.analyzePost(post));
+        assertEquals(Sentiment.SAD, analyzer.analyzeSinglePost(post));
 
         // Testing sad emoticons: :-( and 😭
         String emojiPost = "<p>Project crashed :-( 😭 💔</p>";
-        assertEquals(Sentiment.SAD, analyzer.analyzePost(emojiPost));
+        assertEquals(Sentiment.SAD, analyzer.analyzeSinglePost(emojiPost));
     }
 
     /**
@@ -104,7 +104,7 @@ public class SentimentAnalyzerTest{
     @Test
     public void testAnalyzePost_TiedOrUnderThreshold_ReturnsNeutral() {
         String post = "<p>Good and nice features, but bad documentation.</p>";
-        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePost(post));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzeSinglePost(post));
     }
 
     /**
@@ -178,5 +178,14 @@ public class SentimentAnalyzerTest{
         assertEquals(Sentiment.NEUTRAL, analyzer.analyzeTimeline(posts));
     }
 
-
+    /**
+     * Tests that analyzePosts returns NEUTRAL when post list is null or empty
+     *
+     * @author Maliheh Sharafi
+     */
+    @Test
+    public void testAnalyzePost_EmptyOrNullPostList_ReturnsNeutral() {
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePosts(null));
+        assertEquals(Sentiment.NEUTRAL, analyzer.analyzePosts(Collections.emptyList()));
+    }
 }

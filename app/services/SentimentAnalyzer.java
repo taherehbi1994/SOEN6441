@@ -1,9 +1,11 @@
 package services;
 
+import models.Post;
 import models.Sentiment;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -19,7 +21,7 @@ public class SentimentAnalyzer {
             Pattern.compile("[\\s,;.!?\"'*#()\\[\\]{}<>/\\\\_-]+");
 
     private static final Set<String> HAPPY_TOKENS = Set.of(
-            "good", "great", "happy", "love", "awesome", "excellent",
+            "good", "great", "happy", "love", "awesome", "excellent","cool",
             "nice", "best", "wonderful", "glad", "joy", "smile", "uplifting", "grateful",
             ":-)", ":)", ":D", "😀", "😃", "😄", "😊", "❤️", "👍"
     );
@@ -52,7 +54,7 @@ public class SentimentAnalyzer {
      * @return Sentiment model representing the post evaluation
      * @author Maliheh Sharafi
      */
-    public Sentiment analyzePost(String postContent) {
+    public Sentiment analyzeSinglePost(String postContent) {
         String cleanText = stripHtml(postContent);
         if (cleanText.isEmpty()) {
             return Sentiment.NEUTRAL;
@@ -88,7 +90,7 @@ public class SentimentAnalyzer {
         }
 
         List<Sentiment> sentiments = postsContents.stream()
-                .map(this::analyzePost)
+                .map(this::analyzeSinglePost)
                 .toList();
 
         long happyPosts = sentiments.stream().filter(s -> s == Sentiment.HAPPY).count();
@@ -105,5 +107,25 @@ public class SentimentAnalyzer {
         } else {
             return Sentiment.NEUTRAL;
         }
+    }
+
+    /**
+     * Evaluates the overall aggregate sentiment across a list of Post domain models.
+     *
+     * @param posts list of Mastodon Post objects
+     * @return Sentiment model representing overall timeline sentiment
+     * @author Maliheh Sharafi
+     */
+    public Sentiment analyzePosts(List<Post> posts) {
+        if (posts == null || posts.isEmpty()) {
+            return Sentiment.NEUTRAL;
+        }
+
+        List<String> contents = posts.stream()
+                .filter(Objects::nonNull)
+                .map(Post::getContent)
+                .toList();
+
+        return analyzeTimeline(contents);
     }
 }
