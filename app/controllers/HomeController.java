@@ -10,7 +10,7 @@ import java.util.concurrent.CompletionStage;
 import models.Post;
 import services.MastodonApiException;
 import services.SentimentAnalyzer;
-
+import models.Readability;
 import services.SearchService;
 
 
@@ -58,6 +58,27 @@ public class HomeController extends Controller {
 				});
 	}
 
+	
+	/** Shows one post with its readability scores */ 
+	
+	public CompletionStage<Result> postDetails(String hashtag, String id) {
+		String tag = sanitizeHashtag(hashtag);
+		return searchService.searchPosts(tag, Optional.empty())
+				.thenApply(posts -> posts.stream()
+						.filter(post -> post.getId().equals(id))
+						.findFirst()
+						.map(post -> ok(views.html.postDetails.render(tag, post,
+								Readability.readingEase(post.getContent()),
+								Readability.gradeLevel(post.getContent()))))
+						.orElseGet(() -> notFound(views.html.error.render(
+								Http.Status.NOT_FOUND, "Post not found."))))
+				.exceptionally(this::handleApiError);
+	}
+	
+	
+	
+	
+	
 	/**
 	 * Renders the results view with calculated sentiment or returns 404 if no posts exist.
 	 *
@@ -66,6 +87,7 @@ public class HomeController extends Controller {
 	 * @return 200 OK with results view, or 404 NOT FOUND if posts list is empty
 	 * @author Maliheh Sharafi
 	 */
+
 	private Result renderTimeline(String tag, List<Post> posts) {
 		if (posts.isEmpty()) {
 			return notFound(views.html.error.render(
