@@ -62,7 +62,8 @@
                             <span class="post-badge">@post.getLanguage</span>
                         }
                         <span class="post-badge post-badge-visibility">@post.getVisibility</span>
-                        <a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
+						<a class="post-link" href="@routes.HomeController.postDetails(hashtag, post.getId)">Readability</a>
+						<a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
                     </footer>
                 </li>
             }

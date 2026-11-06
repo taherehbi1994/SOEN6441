@@ -9,7 +9,7 @@ import static org.junit.Assert.assertEquals;
  */
 public class ReadabilityTest {
 
-    /** Simple sentence used in the tests: 6 words, 1 sentence, 6 syllables. */
+    /** Sentence: 6 words, 1 sentence, 6 syllables. */
     private static final String SIMPLE = "The cat sat on the mat.";
     @Test
     public void readingEaseOfSimpleText() {
