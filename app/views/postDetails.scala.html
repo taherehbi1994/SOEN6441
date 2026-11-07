@@ -6,9 +6,9 @@
 
 @main("Post details - MAWA") {
     <section class="feed">
-        <a class="feed-back" href="@routes.HomeController.fetchHashtagTimeline(hashtag)">&larr; Back to #@hashtag</a>
-
-        <article class="post-card post-detail">
+		<a class="feed-back" href="@routes.HomeController.fetchHashtagTimeline(hashtag, java.util.Optional.empty[String](), java.util.Optional.empty[String]())">&larr; Back to #@hashtag</a>
+        
+		<article class="post-card post-detail">
             <header class="post-head">
                 <span class="post-avatar avatar-@java.lang.Math.floorMod(post.getAuthor.getAcct.hashCode, 6)"
                       aria-hidden="true">@post.getAuthor.getDisplayName.take(1)</span>

@@ -1,15 +1,17 @@
 package services;
 
-import models.Post;
-
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
+
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
+import models.Post;
+import models.PostPage;
 
 /**
  * The Service layer of MAWA: the single entry point for getting posts.
@@ -18,39 +20,142 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * @author Tahereh Bijani
  */
+
 @Singleton
 public class SearchService {
 
-    /** Client used to fetch posts that are not cached yet. */
-    private final MastodonClient mastodonClient;
+	/** Client used to fetch pages that are not cached yet. */
+	private final MastodonClient mastodonClient;
 
-    /** Posts already requested, by hashtag and page. */
-    private final Map<String, CompletionStage<List<Post>>> cache = new ConcurrentHashMap<>();
+	/** Pages already requested, keyed by hashtag and cursors. */
+	private final Map<String, CompletionStage<PostPage>> cache = new ConcurrentHashMap<>();
 
-    @Inject
-    public SearchService(MastodonClient mastodonClient) {
-        this.mastodonClient = mastodonClient;
-    }
+	/**
+	 * Creates the service. Play provides the MastodonClient implementation.
+	 *
+	 * @param mastodonClient the client used to fetch posts from Mastodon
+	 */
+	@Inject
+	public SearchService(MastodonClient mastodonClient) {
+		this.mastodonClient = mastodonClient;
+	}
 
-    public CompletionStage<List<Post>> searchPosts(String hashtag, Optional<String> olderThanId) {
-        String key = cacheKey(hashtag, olderThanId);
-        CompletionStage<List<Post>> cached = cache.get(key);
-        if (cached != null) {
-            return cached;
-        }
-        CompletionStage<List<Post>> request = mastodonClient.fetchPostsByHashtag(hashtag, olderThanId);
-        cache.put(key, request);
-        request.whenComplete((posts, error) -> {
-            if (error != null) {
-                cache.remove(key, request);
-            }
-        });
-        return request;
-    }
+	/**
+	 * Returns one page of posts for a hashtag, from the cache when possible.
+	 * <p>
+	 * At most one of the two cursors is normally present: {@code maxId} for the
+	 * next (older) page, {@code minId} for the previous (newer) page, and
+	 * neither for the first page. If the returned page reaches the top of the
+	 * timeline (the newest post of the cached first page), its newer cursor is
+	 * removed so no "Previous" link is offered.
+	 *
+	 * @param hashtag the hashtag, without the # sign
+	 * @param olderThanId   if present, return the posts older than this id
+	 * @param newerThanId   if present, return the posts newer than this id
+	 * @return the page of posts, newest first, with its pagination cursors,
+	 *         once it is available
+	 */
+	public CompletionStage<PostPage> searchPosts(String hashtag,
+			Optional<String> olderThanId, Optional<String> newerThanId) {
+		
+		CompletionStage<PostPage> page = fetchCached(hashtag, olderThanId, newerThanId);
+		CompletionStage<PostPage> firstPage = fetchCached(hashtag,
+				Optional.empty(), Optional.empty());
+		return page.thenCombine(firstPage,
+				(current, first) -> reachesTop(current, first)
+						? withoutNewer(current)
+						: current);
+	}
 
- 
-   
-    private String cacheKey(String hashtag, Optional<String> olderThanId) {
-        return hashtag.toLowerCase(Locale.ROOT) + "|" + olderThanId.orElse("");
-    }
+	/**
+	 * Finds a post of a hashtag. Looks through every page of that hashtag that
+	 * has already been loaded; if the post is not there (for example after a
+	 * restart), falls back to the first page.
+	 *
+	 * @param hashtag the hashtag, without the # sign
+	 * @param id      the id of the post
+	 * @return the post, or empty if it cannot be found
+	 */
+	public CompletionStage<Optional<Post>> findPost(String hashtag, String id) {
+	    String prefix = hashtag.toLowerCase(Locale.ROOT) + "|";
+	    Optional<Post> cached = cache.entrySet().stream()
+	            .filter(entry -> entry.getKey().startsWith(prefix))
+	            .map(entry -> entry.getValue().toCompletableFuture())
+	            .filter(future -> future.isDone() && !future.isCompletedExceptionally())
+	            .flatMap(future -> future.join().posts().stream())
+	            .filter(post -> post.getId().equals(id))
+	            .findFirst();
+	    if (cached.isPresent()) {
+	        return CompletableFuture.completedFuture(cached);
+	    }
+	    return searchPosts(hashtag, Optional.empty(), Optional.empty())
+	            .thenApply(page -> page.posts().stream()
+	                    .filter(post -> post.getId().equals(id))
+	                    .findFirst());
+	}
+	
+	/**
+	 * Checks whether a page reaches the top of the timeline.
+	 *
+	 * @param current the page being returned
+	 * @param first   the cached first page of the same hashtag
+	 * @return true if {@code current} contains the newest post of
+	 *         {@code first}, or if the first page is empty
+	 */
+	private static boolean reachesTop(PostPage current, PostPage first) {
+		if (first.posts().isEmpty()) {
+			return true;
+		}
+		String topId = first.posts().get(0).getId();
+		return current.posts().stream()
+				.anyMatch(post -> post.getId().equals(topId));
+	}
+
+	/**
+	 * Returns a copy of the page without its newer cursor.
+	 *
+	 * @param page the page to copy
+	 * @return the same posts and older cursor, with no newer cursor
+	 */
+	private static PostPage withoutNewer(PostPage page) {
+		return new PostPage(page.posts(), page.olderCursor(), Optional.empty());
+	}
+	
+	/**
+	 * Returns the cached request for a page, or starts and caches a new one.
+	 * A request that fails is removed from the cache so it can be retried.
+	 *
+	 * @param hashtag the hashtag, without the # sign
+	 * @param maxId   if present, fetch the posts older than this id
+	 * @param minId   if present, fetch the posts newer than this id
+	 * @return the page of posts once it is available
+	 */
+	private CompletionStage<PostPage> fetchCached(String hashtag,
+			Optional<String> maxId, Optional<String> minId) {
+		String key = cacheKey(hashtag, maxId, minId);
+		CompletionStage<PostPage> request = cache.computeIfAbsent(key,
+				k -> mastodonClient.fetchPostsByHashtag(hashtag, maxId, minId));
+		request.whenComplete((page, error) -> {
+			if (error != null) {
+				cache.remove(key, request);
+			}
+		});
+		return request;
+	}
+
+	/**
+	 * Builds the cache key for one page of a hashtag. Hashtags are
+	 * case-insensitive, so the key uses the lower-case form.
+	 *
+	 * @param hashtag the hashtag, without the # sign
+	 * @param olderThanId   the older-than cursor, if any
+	 * @param newerThanId   the newer-than cursor, if any
+	 * @return a key unique to this hashtag and page
+	 */
+	private String cacheKey(String hashtag, Optional<String> olderThanId,
+			Optional<String> newerThanId) {
+		return hashtag.toLowerCase(Locale.ROOT) + "|max=" + olderThanId.orElse("")
+				+ "|min=" + newerThanId.orElse("");
+	}
+	 
 }

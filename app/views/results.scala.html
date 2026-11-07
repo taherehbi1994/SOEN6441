@@ -3,12 +3,17 @@
  * @author Tahereh Bijani
  * @author Maliheh Sharafi
  *@
-@(hashtag: String, posts: java.util.List[models.Post], overallSentiment: models.Sentiment)
+@(hashtag: String, page: models.PostPage, overallSentiment: models.Sentiment)
 
 @formatDate(instant: java.time.Instant) = @{
     java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm")
         .withZone(java.time.ZoneId.systemDefault())
         .format(instant)
+}
+
+@pageUrl(param: String, cursor: String) = @{
+    "/hashtag?hashtag=" + java.net.URLEncoder.encode(hashtag, java.nio.charset.StandardCharsets.UTF_8) +
+    "&" + param + "=" + java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8)
 }
 
 @main("#" + hashtag + " - MAWA") {
@@ -24,10 +29,10 @@
         <div class="feed-header-bar" style="display: flex; justify-content: space-between; align-items: center; margin: 1.5rem 0 1rem 0;">
             <div>
                 <h1 class="feed-title" style="margin: 0;">Posts tagged <span class="feed-tag">#@hashtag</span></h1>
-                <p class="feed-count" style="margin: 4px 0 0 0; color: #64748b;">@posts.size @if(posts.size == 1) {post} else {posts} found</p>
+                <p class="feed-count" style="margin: 4px 0 0 0; color: #64748b;">Showing @page.posts.size @if(page.posts.size == 1) {post} else {posts}</p>
             </div>
 
-            @if(!posts.isEmpty) {
+            @if(!page.posts.isEmpty) {
                 <div class="sentiment-pill @overallSentiment.getCssClass"
                      style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 9999px; background-color: @overallSentiment.getColor()15; border: 1.5px solid @overallSentiment.getColor(); color: @overallSentiment.getColor(); font-weight: 600;">
                     <span style="font-size: 1.25rem;">@overallSentiment.getEmoji</span>
@@ -37,11 +42,11 @@
             }
         </div>
 
-        @if(posts.isEmpty) {
+        @if(page.posts.isEmpty) {
             <div class="feed-empty">No posts found for #@hashtag. Try another hashtag.</div>
         } else {
             <ol class="feed-list">
-            @for(post <- posts) {
+            @for(post <- page.posts) {
                 <li class="post-card">
                     <header class="post-head">
                         <span class="post-avatar avatar-@java.lang.Math.floorMod(post.getAuthor.getAcct.hashCode, 6)"
@@ -62,12 +67,24 @@
                             <span class="post-badge">@post.getLanguage</span>
                         }
                         <span class="post-badge post-badge-visibility">@post.getVisibility</span>
-						<a class="post-link" href="@routes.HomeController.postDetails(hashtag, post.getId)">Readability</a>
-						<a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
+                        <a class="post-link" href="@routes.HomeController.postDetails(hashtag, post.getId)">Readability</a>
+                        <a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
                     </footer>
                 </li>
             }
             </ol>
+        }
+
+        @if(page.newerCursor.isPresent || page.olderCursor.isPresent) {
+            <nav class="feed-pager" aria-label="Pagination"
+                 style="display: flex; justify-content: center; gap: 1rem; margin: 2rem 0;">
+                @if(page.newerCursor.isPresent) {
+                    <a class="pager-link pager-newer" href="@pageUrl("min_id", page.newerCursor.get)">&larr; Previous</a>
+                }
+                @if(page.olderCursor.isPresent) {
+                    <a class="pager-link pager-older" href="@pageUrl("max_id", page.olderCursor.get)">Next &rarr;</a>
+                }
+            </nav>
         }
     </section>
 }

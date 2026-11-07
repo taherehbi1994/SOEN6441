@@ -1,6 +1,6 @@
 # Home page
 GET     /                 controllers.HomeController.index()
-GET     /hashtag  controllers.HomeController.fetchHashtagTimeline(hashtag: String)
+GET  /hashtag  controllers.HomeController.fetchHashtagTimeline(hashtag: String, max_id: java.util.Optional[String], min_id: java.util.Optional[String])
 
 # Map static resources from the /public folder to the /assets URL path
 GET     /assets/*file     controllers.Assets.versioned(path="/public", file: Asset)

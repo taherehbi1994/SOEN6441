@@ -1,13 +1,12 @@
 package controllers;
 
 import javax.inject.Inject;
+import models.PostPage;
 import models.Sentiment;
 import play.mvc.*;
-import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
-import models.Post;
 import services.MastodonApiException;
 import services.SentimentAnalyzer;
 import models.Readability;
@@ -40,64 +39,68 @@ public class HomeController extends Controller {
 
 
 	/**
-	 * Fetches the Mastodon timeline, performs search and does sentiment analysis
+	 * Fetches one page of the Mastodon timeline for a hashtag, performs search
+	 * and does sentiment analysis
 	 *
-	 * @param hashtag raw hashtag query string from search input
+	 * @param hashtag     raw hashtag query string from search input
+	 * @param olderThanId if present, show the posts older than this id (Next page)
+	 * @param newerThanId if present, show the posts newer than this id (Previous page)
 	 * @return CompletionStage containing the rendered Result
 	 * @author Tahereh Bijani
 	 * @author Maliheh Sharafi
 	 */
-	public CompletionStage<Result> fetchHashtagTimeline(String hashtag) {
+	public CompletionStage<Result> fetchHashtagTimeline(String hashtag,
+			Optional<String> olderThanId, Optional<String> newerThanId) {
 		return validateHashtag(hashtag)
 				.map(CompletableFuture::completedFuture)
 				.orElseGet(() -> {
 					String tag = sanitizeHashtag(hashtag);
-					return searchService.searchPosts(tag, Optional.empty())
-							.thenApply(posts -> renderTimeline(tag, posts))
+					return searchService.searchPosts(tag, olderThanId, newerThanId)
+							.thenApply(page -> renderTimeline(tag, page))
 							.exceptionally(this::handleApiError).toCompletableFuture();
 				});
 	}
 
-	
-	/** Shows one post with its readability scores */ 
-	
+
+	/**
+	 * Shows one post with its readability scores.
+	 *
+	 * @param hashtag the hashtag the post was found under
+	 * @param id      the id of the post
+	 * @return 200 OK with the post details, or 404 NOT FOUND if the post cannot
+	 *         be found
+	 */
 	public CompletionStage<Result> postDetails(String hashtag, String id) {
-		String tag = sanitizeHashtag(hashtag);
-		return searchService.searchPosts(tag, Optional.empty())
-				.thenApply(posts -> posts.stream()
-						.filter(post -> post.getId().equals(id))
-						.findFirst()
-						.map(post -> ok(views.html.postDetails.render(tag, post,
-								Readability.readingEase(post.getContent()),
-								Readability.gradeLevel(post.getContent()))))
-						.orElseGet(() -> notFound(views.html.error.render(
-								Http.Status.NOT_FOUND, "Post not found."))))
-				.exceptionally(this::handleApiError);
+	    String tag = sanitizeHashtag(hashtag);
+	    return searchService.findPost(tag, id)
+	            .thenApply(found -> found
+	                    .map(post -> ok(views.html.postDetails.render(tag, post,
+	                            Readability.readingEase(post.getContent()),
+	                            Readability.gradeLevel(post.getContent()))))
+	                    .orElseGet(() -> notFound(views.html.error.render(
+	                            Http.Status.NOT_FOUND, "Post not found."))))
+	            .exceptionally(this::handleApiError);
 	}
-	
-	
-	
-	
-	
+
+
 	/**
 	 * Renders the results view with calculated sentiment or returns 404 if no posts exist.
 	 *
-	 * @param tag sanitized hashtag
-	 * @param posts list of retrieved posts
-	 * @return 200 OK with results view, or 404 NOT FOUND if posts list is empty
+	 * @param tag  sanitized hashtag
+	 * @param page the page of retrieved posts with its pagination cursors
+	 * @return 200 OK with results view, or 404 NOT FOUND if the page has no posts
 	 * @author Maliheh Sharafi
 	 */
-
-	private Result renderTimeline(String tag, List<Post> posts) {
-		if (posts.isEmpty()) {
+	private Result renderTimeline(String tag, PostPage page) {
+		if (page.posts().isEmpty()) {
 			return notFound(views.html.error.render(
 					Http.Status.NOT_FOUND,
 					"No posts found for hashtag: #" + tag
 			));
 		}
 
-		Sentiment sentiment = sentimentAnalyzer.analyzePosts(posts);
-		return ok(views.html.results.render(tag, posts, sentiment));
+		Sentiment sentiment = sentimentAnalyzer.analyzePosts(page.posts());
+		return ok(views.html.results.render(tag, page, sentiment));
 	}
 
 	/**
