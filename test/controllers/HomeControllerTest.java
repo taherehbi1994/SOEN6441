@@ -32,7 +32,7 @@ import static play.test.Helpers.route;
 /**
  * Unit and integration tests for {@link HomeController}.
  *
- * @author Tahereh Bijani (initial setup)
+ * @author Tahereh Bijani (initial setup and post details)
  * @author Maliheh Sharafi (error handling and sentiment analysis)
  */
 public class HomeControllerTest extends WithApplication {
@@ -248,5 +248,61 @@ public class HomeControllerTest extends WithApplication {
         assertEquals(Http.Status.BAD_REQUEST, result.status());
         String body = Helpers.contentAsString(result);
         assertTrue(body.contains("Invalid hashtag format"));
+    }
+    /**
+     * Tests that the details page of an existing post returns 200 OK.
+     *
+     * @throws Exception if future completion fails
+     * @author Tahereh Bijani
+     */
+    @Test
+    public void testPostDetails_PostFound_ReturnsOk() throws Exception {
+        Account author = new Account("1", "testuser", "testuser", "Test User", false, false);
+        Post post = new Post("12345", author, Instant.now(), "en",
+                "Java is a great language", "https://mastodon.social/@testuser/12345", "public");
+
+        when(mockSearchService.searchPosts(eq("java"), any()))
+                .thenReturn(CompletableFuture.completedFuture(List.of(post)));
+
+        Result result = controller.postDetails("java", "12345").toCompletableFuture().get();
+
+        assertEquals(Http.Status.OK, result.status());
+        assertTrue(Helpers.contentAsString(result).contains("Java is a great language"));
+    }
+
+    /**
+     * Tests that an unknown post id returns 404 Not Found.
+     *
+     * @throws Exception if future completion fails
+     * @author Tahereh Bijani
+     */
+    @Test
+    public void testPostDetails_PostNotFound_ReturnsNotFound() throws Exception {
+        when(mockSearchService.searchPosts(eq("java"), any()))
+                .thenReturn(CompletableFuture.completedFuture(Collections.emptyList()));
+
+        Result result = controller.postDetails("java", "99999").toCompletableFuture().get();
+
+        assertEquals(Http.Status.NOT_FOUND, result.status());
+        assertTrue(Helpers.contentAsString(result).contains("Post not found"));
+    }
+
+    /**
+     * Tests that a Mastodon error on the details page returns the API status.
+     *
+     * @throws Exception if future completion fails
+     * @author Tahereh Bijani
+     */
+    @Test
+    public void testPostDetails_ApiError_ReturnsApiStatus() throws Exception {
+        CompletableFuture<List<Post>> failedFuture = new CompletableFuture<>();
+        failedFuture.completeExceptionally(new MastodonApiException(Http.Status.UNAUTHORIZED));
+
+        when(mockSearchService.searchPosts(eq("java"), any()))
+                .thenReturn(failedFuture);
+
+        Result result = controller.postDetails("java", "12345").toCompletableFuture().get();
+
+        assertEquals(Http.Status.UNAUTHORIZED, result.status());
     }
 }
