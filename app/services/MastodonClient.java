@@ -15,5 +15,5 @@ import models.PostPage;
 @ImplementedBy(RestMastodonClient.class)
 public interface MastodonClient {
 
-    CompletionStage<List<Post>> fetchPostsByHashtag(String hashtag, Optional<String> olderThanId);
+    CompletionStage<PostPage> fetchPostsByHashtag(String hashtag, Optional<String> olderThanId, Optional<String> newerThanId);
 }
