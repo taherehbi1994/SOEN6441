@@ -67,21 +67,19 @@ public class HomeController extends Controller {
 	 *
 	 * @param hashtag the hashtag the post was found under
 	 * @param id      the id of the post
-	 * @return 200 OK with the post details, or 404 NOT FOUND if the post is not
-	 *         on the first page of the hashtag
+	 * @return 200 OK with the post details, or 404 NOT FOUND if the post cannot
+	 *         be found
 	 */
 	public CompletionStage<Result> postDetails(String hashtag, String id) {
-		String tag = sanitizeHashtag(hashtag);
-		return searchService.searchPosts(tag, Optional.empty(), Optional.empty())
-				.thenApply(page -> page.posts().stream()
-						.filter(post -> post.getId().equals(id))
-						.findFirst()
-						.map(post -> ok(views.html.postDetails.render(tag, post,
-								Readability.readingEase(post.getContent()),
-								Readability.gradeLevel(post.getContent()))))
-						.orElseGet(() -> notFound(views.html.error.render(
-								Http.Status.NOT_FOUND, "Post not found."))))
-				.exceptionally(this::handleApiError);
+	    String tag = sanitizeHashtag(hashtag);
+	    return searchService.findPost(tag, id)
+	            .thenApply(found -> found
+	                    .map(post -> ok(views.html.postDetails.render(tag, post,
+	                            Readability.readingEase(post.getContent()),
+	                            Readability.gradeLevel(post.getContent()))))
+	                    .orElseGet(() -> notFound(views.html.error.render(
+	                            Http.Status.NOT_FOUND, "Post not found."))))
+	            .exceptionally(this::handleApiError);
 	}
 
 

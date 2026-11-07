@@ -3,12 +3,14 @@ package services;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
+import models.Post;
 import models.PostPage;
 
 /**
@@ -65,6 +67,33 @@ public class SearchService {
 						: current);
 	}
 
+	/**
+	 * Finds a post of a hashtag. Looks through every page of that hashtag that
+	 * has already been loaded; if the post is not there (for example after a
+	 * restart), falls back to the first page.
+	 *
+	 * @param hashtag the hashtag, without the # sign
+	 * @param id      the id of the post
+	 * @return the post, or empty if it cannot be found
+	 */
+	public CompletionStage<Optional<Post>> findPost(String hashtag, String id) {
+	    String prefix = hashtag.toLowerCase(Locale.ROOT) + "|";
+	    Optional<Post> cached = cache.entrySet().stream()
+	            .filter(entry -> entry.getKey().startsWith(prefix))
+	            .map(entry -> entry.getValue().toCompletableFuture())
+	            .filter(future -> future.isDone() && !future.isCompletedExceptionally())
+	            .flatMap(future -> future.join().posts().stream())
+	            .filter(post -> post.getId().equals(id))
+	            .findFirst();
+	    if (cached.isPresent()) {
+	        return CompletableFuture.completedFuture(cached);
+	    }
+	    return searchPosts(hashtag, Optional.empty(), Optional.empty())
+	            .thenApply(page -> page.posts().stream()
+	                    .filter(post -> post.getId().equals(id))
+	                    .findFirst());
+	}
+	
 	/**
 	 * Checks whether a page reaches the top of the timeline.
 	 *
