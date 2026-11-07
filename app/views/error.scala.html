@@ -1,0 +1,41 @@
+@*
+* Error view template.
+* @author Maliheh Sharafi
+*@
+@(statusCode: Int, message: String)
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Error @statusCode - MAWA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .error-box {
+            border: 1px solid #e0b4b4;
+            background-color: #fff6f6;
+            color: #9f3a38;
+            padding: 1.2rem;
+            border-radius: 6px;
+        }
+        a {
+            display: inline-block;
+            margin-top: 15px;
+            color: #4183c4;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-box">
+        <h2>Error: Status @statusCode</h2>
+        <p>@message</p>
+    </div>
+    <a href="/">← Back to Search</a>
+</body>
+</html>

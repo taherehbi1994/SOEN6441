@@ -1,0 +1,43 @@
+@*
+ * Details page of one post with its readability scores.
+ * @author Tahereh Bijani
+ *@
+@(hashtag: String, post: models.Post, readingEase: Double, gradeLevel: Double)
+
+@main("Post details - MAWA") {
+    <section class="feed">
+        <a class="feed-back" href="@routes.HomeController.fetchHashtagTimeline(hashtag)">&larr; Back to #@hashtag</a>
+
+        <article class="post-card post-detail">
+            <header class="post-head">
+                <span class="post-avatar avatar-@java.lang.Math.floorMod(post.getAuthor.getAcct.hashCode, 6)"
+                      aria-hidden="true">@post.getAuthor.getDisplayName.take(1)</span>
+                <div>
+                    <div class="post-author">@post.getAuthor.getDisplayName</div>
+                    <div class="post-acct">@("@" + post.getAuthor.getAcct)</div>
+                </div>
+            </header>
+
+            <p class="post-text">@post.getContent</p>
+
+            <div class="readability-scores">
+                <div class="readability-score">
+                    <span class="readability-value">@("%.1f".format(readingEase))</span>
+                    <span class="readability-name">Flesch Reading Ease</span>
+                    <span class="readability-hint">Higher is easier (0 to 100)</span>
+                </div>
+                <div class="readability-score">
+                    <span class="readability-value">@("%.1f".format(gradeLevel))</span>
+                    <span class="readability-name">Flesch-Kincaid Grade Level</span>
+                    <span class="readability-hint">School grade needed to read it</span>
+                </div>
+            </div>
+
+            <footer class="post-foot">
+                <span class="post-badge">@post.getLanguage</span>
+                <span class="post-badge post-badge-visibility">@post.getVisibility</span>
+                <a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
+            </footer>
+        </article>
+    </section>
+}

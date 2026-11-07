@@ -14,19 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The Service layer of MAWA: the single entry point for getting posts.
- * <p>
- * Every page (search results and the individual analysis pages) asks this
- * service for posts instead of calling Mastodon directly. Posts are fetched one
- * page at a time through the MastodonClient and remembered per hashtag and
- * page; later requests for the same page reuse the remembered result, so
- * Mastodon is never queried twice for the same page of a hashtag (section
- * 5.3.7). If a request to Mastodon fails, it is not remembered, so the user can
- * simply try again later.
- * <p>
- * Each page carries cursors for the older and newer pages. The cached first
- * page is treated as the top of the timeline, so any page that reaches it has
- * no newer page.
- * <p>
+
  * Some of the part have been asked from Cursor
  *
  * @author Tahereh Bijani
@@ -100,45 +88,30 @@ public class SearchService {
 		return request;
 	}
 
-	/**
-	 * Checks whether a page reaches the top of the timeline.
-	 *
-	 * @param current the page being returned
-	 * @param first   the cached first page of the same hashtag
-	 * @return true if {@code current} contains the newest post of
-	 *         {@code first}, or if the first page is empty
-	 */
-	private static boolean reachesTop(PostPage current, PostPage first) {
-		if (first.posts().isEmpty()) {
-			return true;
-		}
-		String topId = first.posts().get(0).getId();
-		return current.posts().stream()
-				.anyMatch(post -> post.getId().equals(topId));
-	}
+    @Inject
+    public SearchService(MastodonClient mastodonClient) {
+        this.mastodonClient = mastodonClient;
+    }
 
-	/**
-	 * Returns a copy of the page without its newer cursor.
-	 *
-	 * @param page the page to copy
-	 * @return the same posts and older cursor, with no newer cursor
-	 */
-	private static PostPage withoutNewer(PostPage page) {
-		return new PostPage(page.posts(), page.olderCursor(), Optional.empty());
-	}
+    public CompletionStage<List<Post>> searchPosts(String hashtag, Optional<String> olderThanId) {
+        String key = cacheKey(hashtag, olderThanId);
+        CompletionStage<List<Post>> cached = cache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        CompletionStage<List<Post>> request = mastodonClient.fetchPostsByHashtag(hashtag, olderThanId);
+        cache.put(key, request);
+        request.whenComplete((posts, error) -> {
+            if (error != null) {
+                cache.remove(key, request);
+            }
+        });
+        return request;
+    }
 
-	/**
-	 * Builds the cache key for one page of a hashtag. Hashtags are
-	 * case-insensitive, so the key uses the lower-case form.
-	 *
-	 * @param hashtag the hashtag, without the # sign
-	 * @param maxId   the older-than cursor, if any
-	 * @param minId   the newer-than cursor, if any
-	 * @return a key unique to this hashtag and page
-	 */
-	private String cacheKey(String hashtag, Optional<String> maxId,
-			Optional<String> minId) {
-		return hashtag.toLowerCase(Locale.ROOT) + "|max=" + maxId.orElse("")
-				+ "|min=" + minId.orElse("");
-	}
+ 
+   
+    private String cacheKey(String hashtag, Optional<String> olderThanId) {
+        return hashtag.toLowerCase(Locale.ROOT) + "|" + olderThanId.orElse("");
+    }
 }

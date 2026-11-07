@@ -416,3 +416,196 @@ main.container {
 .post-badge-visibility {
   text-transform: capitalize;
 }
+
+.post-foot .post-link ~ .post-link {
+  margin-left: 1rem;
+}
+
+/* ===== Post details: readability ===== */
+.readability-scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.readability-score {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--bg-card) 70%);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.readability-score::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--primary);
+}
+
+.readability-score + .readability-score {
+  background: linear-gradient(135deg, #e0f2fe 0%, var(--bg-card) 70%);
+}
+
+.readability-score + .readability-score::before {
+  background: #0ea5e9;
+}
+
+.readability-score:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.readability-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+}
+
+.readability-score + .readability-score .readability-value {
+  color: #0284c7;
+}
+
+.readability-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-main);
+}
+
+.readability-hint {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--border-color);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+/* ===== Post details: main card ===== */
+.post-detail {
+  position: relative;
+  padding: 2rem 2rem 1.5rem;
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.post-detail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, var(--primary), #0ea5e9);
+}
+
+.post-detail:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.post-detail .post-head {
+  margin-bottom: 1.25rem;
+}
+
+.post-detail .post-avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 1.4rem;
+  box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+.post-detail .post-author {
+  font-size: 1.2rem;
+}
+
+.post-detail .post-text {
+  position: relative;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem 1.25rem 3rem;
+  border-left: 4px solid var(--primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--bg-main);
+  font-size: 1.1rem;
+  line-height: 1.75;
+  color: var(--text-main);
+}
+
+.post-detail .post-text::before {
+  content: "\201C";
+  position: absolute;
+  left: 0.75rem;
+  top: 0.25rem;
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--primary);
+  opacity: 0.35;
+}
+
+@media (max-width: 560px) {
+  .post-detail {
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+
+  .post-detail .post-text {
+    padding-left: 2.25rem;
+  }
+}
+
+.feed-list .post-card {
+  transition: var(--transition);
+}
+
+.feed-list .post-card:hover {
+  transform: translateY(-2px);
+  border-color: #c7d2fe;
+  box-shadow: var(--shadow-md);
+}
+
+.feed-list .post-avatar {
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.post-foot .post-link {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.post-foot .post-link:hover {
+  text-decoration: none;
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.post-foot .post-link ~ .post-link {
+  margin-left: 0.5rem;
+}
+
+.feed-list .post-foot .post-link:first-of-type {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+.feed-list .post-foot .post-link:first-of-type:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
