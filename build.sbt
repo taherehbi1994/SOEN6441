@@ -28,3 +28,6 @@ EclipseKeys.createSrc := EclipseCreateSrc.ValueSet(
 libraryDependencies += "org.mockito" % "mockito-core" % "5.11.0" % Test
 
 jacocoExcludes := Seq("router*", "views*", "controllers.Reverse*", "controllers.javascript*", "*Routes*")
+// Javadoc: document only Java files and include private methods (section 5.4.4)
+Compile / doc / sources := (Compile / unmanagedSources).value.filter(_.getName.endsWith(".java"))
+Compile / doc / javacOptions ++= Seq("-private", "-author", "-Xdoclint:none", "-encoding", "UTF-8")
