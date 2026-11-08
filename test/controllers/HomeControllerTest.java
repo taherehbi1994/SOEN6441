@@ -2,6 +2,7 @@ package controllers;
 
 import models.Account;
 import models.Post;
+import models.PostPage;
 import org.junit.Before;
 import org.junit.Test;
 import play.Application;
@@ -28,7 +29,7 @@ import static org.mockito.Mockito.when;
 import static play.mvc.Http.Status.OK;
 import static play.test.Helpers.GET;
 import static play.test.Helpers.route;
-
+import java.util.Optional;
 /**
  * Unit and integration tests for {@link HomeController}.
  *
@@ -98,7 +99,7 @@ public class HomeControllerTest extends WithApplication {
                 "public"
         );
 
-        when(mockSearchService.searchPosts(eq("java"), any()))
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
                 .thenReturn(CompletableFuture.completedFuture(List.of(samplePost)));
 
         Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
@@ -120,7 +121,7 @@ public class HomeControllerTest extends WithApplication {
         CompletableFuture<List<Post>> failedFuture = new CompletableFuture<>();
         failedFuture.completeExceptionally(new MastodonApiException(Http.Status.UNAUTHORIZED));
 
-        when(mockSearchService.searchPosts(eq("java"), any()))
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
                 .thenReturn(failedFuture);
 
         Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
@@ -249,6 +250,7 @@ public class HomeControllerTest extends WithApplication {
         String body = Helpers.contentAsString(result);
         assertTrue(body.contains("Invalid hashtag format"));
     }
+
     /**
      * Tests that the details page of an existing post returns 200 OK.
      *
@@ -261,8 +263,9 @@ public class HomeControllerTest extends WithApplication {
         Post post = new Post("12345", author, Instant.now(), "en",
                 "Java is a great language", "https://mastodon.social/@testuser/12345", "public");
 
-        when(mockSearchService.searchPosts(eq("java"), any()))
-                .thenReturn(CompletableFuture.completedFuture(List.of(post)));
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
+                .thenReturn(CompletableFuture.completedFuture(
+                        new PostPage(List.of(post), Optional.empty(), Optional.empty())));
 
         Result result = controller.postDetails("java", "12345").toCompletableFuture().get();
 
@@ -278,8 +281,9 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testPostDetails_PostNotFound_ReturnsNotFound() throws Exception {
-        when(mockSearchService.searchPosts(eq("java"), any()))
-                .thenReturn(CompletableFuture.completedFuture(Collections.emptyList()));
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
+                .thenReturn(CompletableFuture.completedFuture(
+                        new PostPage(List.of(), Optional.empty(), Optional.empty())));
 
         Result result = controller.postDetails("java", "99999").toCompletableFuture().get();
 
@@ -295,10 +299,10 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testPostDetails_ApiError_ReturnsApiStatus() throws Exception {
-        CompletableFuture<List<Post>> failedFuture = new CompletableFuture<>();
+        CompletableFuture<PostPage> failedFuture = new CompletableFuture<>();
         failedFuture.completeExceptionally(new MastodonApiException(Http.Status.UNAUTHORIZED));
 
-        when(mockSearchService.searchPosts(eq("java"), any()))
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
                 .thenReturn(failedFuture);
 
         Result result = controller.postDetails("java", "12345").toCompletableFuture().get();

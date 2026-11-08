@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  */
 public final class Readability {
 
-    private static final Pattern LINK = Pattern.compile("https?://\\S+");
+    private static final Pattern LINK = Pattern.compile("https?://\\S+|[#@]\\S+");
     private static final Pattern WORD = Pattern.compile("[A-Za-z]+(?:'[A-Za-z]+)?");
     private static final Pattern SENTENCE_END = Pattern.compile("[.!?]+");
     private static final Pattern VOWEL_GROUP = Pattern.compile("[aeiouy]+");
@@ -152,8 +152,7 @@ public final class Readability {
     }
 
     /**
-     * The text with links replaced by spaces.
-     *
+     * The text with links, hashtags and mentions replaced by spaces.
      * @param text the text
      * @return the text without links
      * @author Tahereh Bijani

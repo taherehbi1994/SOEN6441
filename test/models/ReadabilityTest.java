@@ -89,4 +89,13 @@ public class ReadabilityTest {
         assertEquals(0, Readability.averageReadingEase(Collections.emptyList()), 0.001);
         assertEquals(0, Readability.averageGradeLevel(Collections.emptyList()), 0.001);
     }
+    /**
+     * Tests that hashtags and mentions are ignored.
+     *
+     */
+    @Test
+    public void ignoresHashtagsAndMentions() {
+        assertEquals(Readability.readingEase("I like this spot"),
+                Readability.readingEase("I like this spot @florn #Zelda #OcarinaOfTime"), 0.001);
+    }
 }
