@@ -28,12 +28,13 @@ import play.mvc.Http;
  * reads them from the MASTODON_INSTANCE and MASTODON_ACCESS_TOKEN
  * environment variables, so no token is ever written in the code.
  * 
- * @author
+ * @author Tahereh Bijani
+ *
  */
 public class RestMastodonClient implements MastodonClient {
 
     /** Maximum number of posts per request allowed by the Mastodon API. */
-    private static final int REQUEST_LIMIT = 40;
+     private static final int REQUEST_LIMIT = 40;
 
     /** Play's HTTP client used to call Mastodon. */
     private final WSClient ws;
@@ -47,28 +48,29 @@ public class RestMastodonClient implements MastodonClient {
 
     @Inject
     public RestMastodonClient(WSClient ws, Config config) {
-        this.ws = ws;
-        this.instanceUrl = config.getString("mastodon.instance");
-        this.accessToken = config.hasPath("mastodon.token") ? config.getString("mastodon.token") : "";
+         this.ws = ws;
+         this.instanceUrl = config.getString("mastodon.instance");
+         this.accessToken = config.hasPath("mastodon.token") ? config.getString("mastodon.token") : "";
     }
 
     /**
 	 * {@inheritDoc}
 	 * <p>
-	 * Requests up to {@value #REQUEST_LIMIT} posts. {@code maxId} and
-	 * {@code minId} are sent to Mastodon as the {@code max_id} and
-	 * {@code min_id} query parameters when present.
+	 * Requests up to  {@value #REQUEST_LIMIT} posts. {@code maxId} and
+	 * {@code minId} are  sent to Mastodon as the {@code max_id} and
+	 * {@code min_id}  query parameters when present.
+	 * @author Tahereh Bijani
 	 */
     @Override
     public CompletionStage<PostPage> fetchPostsByHashtag(String hashtag, Optional<String> olderThanId, Optional<String> newerThanId) {
-        WSRequest request = ws.url(instanceUrl + "/api/v1/timelines/tag/"
-                        + URLEncoder.encode(hashtag, StandardCharsets.UTF_8))
-                .addHeader("Accept", "application/json")
-                .addHeader("Authorization", "Bearer " + accessToken)
-                .addQueryParameter("limit", String.valueOf(REQUEST_LIMIT));
+         WSRequest request = ws.url(instanceUrl + "/api/v1/timelines/tag/"
+                         + URLEncoder.encode(hashtag, StandardCharsets.UTF_8))
+                 .addHeader("Accept", "application/json")
+                 .addHeader("Authorization", "Bearer " + accessToken)
+                 .addQueryParameter("limit", String.valueOf(REQUEST_LIMIT));
         
         if (olderThanId.isPresent()) {
-            request = request.addQueryParameter("max_id", olderThanId.get());
+             request = request.addQueryParameter("max_id", olderThanId.get());
         }
 		if (newerThanId.isPresent()) {
 			request = request.addQueryParameter("min_id", newerThanId.get());
