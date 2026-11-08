@@ -69,6 +69,7 @@ public class HomeController extends Controller {
 	 * @param id      the id of the post
 	 * @return 200 OK with the post details, or 404 NOT FOUND if the post cannot
 	 *         be found
+	 * @author Tahereh Bijani
 	 */
 	public CompletionStage<Result> postDetails(String hashtag, String id) {
 	    String tag = sanitizeHashtag(hashtag);
