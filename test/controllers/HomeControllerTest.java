@@ -88,7 +88,7 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_SuccessWithPosts_ReturnsOk() throws Exception {
-        Account author = new Account("1", "testuser", "testuser", "Test User", false, false);
+        Account author = new Account("1", "tester", "tester", "Test User", false, false);
         Post samplePost = new Post(
                 "12345",
                 author,
@@ -99,10 +99,12 @@ public class HomeControllerTest extends WithApplication {
                 "public"
         );
 
-        when(mockSearchService.searchPosts(eq("java"), any(), any()))
-                .thenReturn(CompletableFuture.completedFuture(List.of(samplePost)));
+        PostPage postPage = new PostPage(List.of(samplePost), Optional.empty(), Optional.empty());
 
-        Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
+                .thenReturn(CompletableFuture.completedFuture(postPage));
+
+        Result result = controller.fetchHashtagTimeline("java",Optional.empty(), Optional.empty()).toCompletableFuture().get();
 
         assertEquals(Http.Status.OK, result.status());
         String body = Helpers.contentAsString(result);
@@ -118,13 +120,14 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_Api401Unauthorized_ReturnsUnauthorized() throws Exception {
-        CompletableFuture<List<Post>> failedFuture = new CompletableFuture<>();
+        CompletableFuture<PostPage> failedFuture = new CompletableFuture<>();
         failedFuture.completeExceptionally(new MastodonApiException(Http.Status.UNAUTHORIZED));
 
         when(mockSearchService.searchPosts(eq("java"), any(), any()))
                 .thenReturn(failedFuture);
 
-        Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
+        Result result = controller.fetchHashtagTimeline("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
 
         assertEquals(Http.Status.UNAUTHORIZED, result.status());
         String body = Helpers.contentAsString(result);
@@ -140,13 +143,14 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_Api500ServerError_ReturnsApiStatus() throws Exception {
-        CompletableFuture<List<Post>> failedFuture = new CompletableFuture<>();
+        CompletableFuture<PostPage> failedFuture = new CompletableFuture<>();
         failedFuture.completeExceptionally(new MastodonApiException(Http.Status.INTERNAL_SERVER_ERROR));
 
-        when(mockSearchService.searchPosts(eq("java"), any()))
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
                 .thenReturn(failedFuture);
 
-        Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
+        Result result = controller.fetchHashtagTimeline("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
 
         assertEquals(Http.Status.INTERNAL_SERVER_ERROR, result.status());
     }
@@ -159,10 +163,13 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_EmptyPostsReturned_ReturnsNotFound() throws Exception {
-        when(mockSearchService.searchPosts(eq("java"), any()))
-                .thenReturn(CompletableFuture.completedFuture(Collections.emptyList()));
+        PostPage emptyPage = new PostPage(Collections.emptyList(), Optional.empty(), Optional.empty());
 
-        Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
+                .thenReturn(CompletableFuture.completedFuture(emptyPage));
+
+        Result result = controller.fetchHashtagTimeline("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
 
         assertEquals(Http.Status.NOT_FOUND, result.status());
         String body = Helpers.contentAsString(result);
@@ -177,10 +184,12 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_LeadingHashPrefix_ProcessedCorrectly() throws Exception {
-        when(mockSearchService.searchPosts(eq("java"), any()))
-                .thenReturn(CompletableFuture.completedFuture(Collections.emptyList()));
+        PostPage emptyPage = new PostPage(Collections.emptyList(), Optional.empty(), Optional.empty());
 
-        Result result = controller.fetchHashtagTimeline("#java").toCompletableFuture().get();
+        when(mockSearchService.searchPosts(eq("java"), any(),any()))
+                .thenReturn(CompletableFuture.completedFuture(emptyPage));
+
+        Result result = controller.fetchHashtagTimeline("#java", Optional.empty(), Optional.empty()).toCompletableFuture().get();
 
         assertEquals(Http.Status.NOT_FOUND, result.status());
     }
@@ -193,13 +202,13 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_NetworkException_ReturnsBadGateway() throws Exception {
-        CompletableFuture<List<Post>> failedFuture = new CompletableFuture<>();
+        CompletableFuture<PostPage> failedFuture = new CompletableFuture<>();
         failedFuture.completeExceptionally(new RuntimeException("Connection timeout"));
 
-        when(mockSearchService.searchPosts(eq("java"), any()))
+        when(mockSearchService.searchPosts(eq("java"), any(),any()))
                 .thenReturn(failedFuture);
 
-        Result result = controller.fetchHashtagTimeline("java").toCompletableFuture().get();
+        Result result = controller.fetchHashtagTimeline("java",Optional.empty(), Optional.empty()).toCompletableFuture().get();
 
         assertEquals(Http.Status.BAD_GATEWAY, result.status());
         String body = Helpers.contentAsString(result);
@@ -214,7 +223,7 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_NullQuery_ReturnsBadRequest() throws Exception {
-        Result result = controller.fetchHashtagTimeline(null).toCompletableFuture().get();
+        Result result = controller.fetchHashtagTimeline(null,Optional.empty(),Optional.empty()).toCompletableFuture().get();
 
         assertEquals(Http.Status.BAD_REQUEST, result.status());
         String body = Helpers.contentAsString(result);
@@ -229,7 +238,7 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_EmptyQuery_ReturnsBadRequest() throws Exception {
-        Result result = controller.fetchHashtagTimeline("   ").toCompletableFuture().get();
+        Result result = controller.fetchHashtagTimeline("   ",Optional.empty(),Optional.empty()).toCompletableFuture().get();
 
         assertEquals(Http.Status.BAD_REQUEST, result.status());
         String body = Helpers.contentAsString(result);
@@ -244,7 +253,7 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testSearchHashtag_InvalidCharacters_ReturnsBadRequest() throws Exception {
-        Result result = controller.fetchHashtagTimeline("invalid tag!").toCompletableFuture().get();
+        Result result = controller.fetchHashtagTimeline("invalid tag!",Optional.empty(),Optional.empty()).toCompletableFuture().get();
 
         assertEquals(Http.Status.BAD_REQUEST, result.status());
         String body = Helpers.contentAsString(result);
