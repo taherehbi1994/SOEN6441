@@ -263,9 +263,8 @@ public class HomeControllerTest extends WithApplication {
         Post post = new Post("12345", author, Instant.now(), "en",
                 "Java is a great language", "https://mastodon.social/@testuser/12345", "public");
 
-        when(mockSearchService.searchPosts(eq("java"), any(), any()))
-                .thenReturn(CompletableFuture.completedFuture(
-                        new PostPage(List.of(post), Optional.empty(), Optional.empty())));
+        when(mockSearchService.findPost("java", "12345"))
+                .thenReturn(CompletableFuture.completedFuture(Optional.of(post)));
 
         Result result = controller.postDetails("java", "12345").toCompletableFuture().get();
 
@@ -281,15 +280,15 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testPostDetails_PostNotFound_ReturnsNotFound() throws Exception {
-        when(mockSearchService.searchPosts(eq("java"), any(), any()))
-                .thenReturn(CompletableFuture.completedFuture(
-                        new PostPage(List.of(), Optional.empty(), Optional.empty())));
+        when(mockSearchService.findPost("java", "99999"))
+                .thenReturn(CompletableFuture.completedFuture(Optional.empty()));
 
         Result result = controller.postDetails("java", "99999").toCompletableFuture().get();
 
         assertEquals(Http.Status.NOT_FOUND, result.status());
         assertTrue(Helpers.contentAsString(result).contains("Post not found"));
     }
+
 
     /**
      * Tests that a Mastodon error on the details page returns the API status.
@@ -299,10 +298,10 @@ public class HomeControllerTest extends WithApplication {
      */
     @Test
     public void testPostDetails_ApiError_ReturnsApiStatus() throws Exception {
-        CompletableFuture<PostPage> failedFuture = new CompletableFuture<>();
+        CompletableFuture<Optional<Post>> failedFuture = new CompletableFuture<>();
         failedFuture.completeExceptionally(new MastodonApiException(Http.Status.UNAUTHORIZED));
 
-        when(mockSearchService.searchPosts(eq("java"), any(), any()))
+        when(mockSearchService.findPost("java", "12345"))
                 .thenReturn(failedFuture);
 
         Result result = controller.postDetails("java", "12345").toCompletableFuture().get();

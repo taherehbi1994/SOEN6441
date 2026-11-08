@@ -32,13 +32,22 @@
                 <p class="feed-count" style="margin: 4px 0 0 0; color: #64748b;">Showing @page.posts.size @if(page.posts.size == 1) {post} else {posts}</p>
             </div>
 
-            @if(!page.posts.isEmpty) {
-                <div class="sentiment-pill @overallSentiment.getCssClass"
-                     style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 9999px; background-color: @overallSentiment.getColor()15; border: 1.5px solid @overallSentiment.getColor(); color: @overallSentiment.getColor(); font-weight: 600;">
-                    <span style="font-size: 1.25rem;">@overallSentiment.getEmoji</span>
-                    <span style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em;">@overallSentiment.getLabel</span>
-                    <span style="font-family: monospace; font-size: 1.2rem; font-weight: bold; margin-left: 4px;">@overallSentiment.getEmoticon</span>
-                </div>
+			@if(!page.posts.isEmpty) {
+			    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0;">	
+							        <div class="readability-pill"
+			             title="Average readability of the posts on this page"
+			             style="display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 9999px; background-color: #6366f115; border: 1.5px solid #6366f1; color: #4f46e5; font-weight: 600;">
+						 <span style="font-size: 0.95rem;">Avg. reading ease @("%.1f".format(models.Readability.averageReadingEase(page.posts)))</span>
+			            <span style="font-size: 0.95rem;">Grade @("%.1f".format(models.Readability.averageGradeLevel(page.posts)))</span>
+			        </div>
+
+			        <div class="sentiment-pill @overallSentiment.getCssClass"
+			             style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 9999px; background-color: @overallSentiment.getColor()15; border: 1.5px solid @overallSentiment.getColor(); color: @overallSentiment.getColor(); font-weight: 600;">
+			            <span style="font-size: 1.25rem;">@overallSentiment.getEmoji</span>
+			            <span style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em;">@overallSentiment.getLabel</span>
+			            <span style="font-family: monospace; font-size: 1.2rem; font-weight: bold; margin-left: 4px;">@overallSentiment.getEmoticon</span>
+			        </div>
+			    </div>
             }
         </div>
 
