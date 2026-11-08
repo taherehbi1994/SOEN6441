@@ -3,11 +3,13 @@ package services;
 import models.Post;
 import models.Sentiment;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Service for calculating sentiment analysis on Mastodon posts using the Java Streams API.
@@ -19,19 +21,50 @@ public class SentimentAnalyzer {
     private static final Pattern HTML_TAG_PATTERN = Pattern.compile("<[^>]*>");
     private static final Pattern WORD_DELIMITER_PATTERN =
             Pattern.compile("[\\s,;.!?\"'*#()\\[\\]{}<>/\\\\_-]+");
+    private final Set<String> happyTokens;
+    private final Set<String> sadTokens;
 
-    private static final Set<String> HAPPY_TOKENS = Set.of(
-            "good", "great", "happy", "love", "awesome", "excellent","cool",
-            "nice", "best", "wonderful", "glad", "joy", "smile", "uplifting", "grateful",
-            ":-)", ":)", ":D", "😀", "😃", "😄", "😊", "❤️", "👍"
-    );
+    /**
+     * Initializes SentimentAnalyzer and loads dictionary files.
+     *
+     * @author Maliheh Sharafi
+     */
+    public SentimentAnalyzer() {
+        Set<String> sadEmoticons = Set.of(":-(", ":(", "D:", ":-c", ":c", ";_;", "T_T", "-_-", ":'(",
+                "😢", "😭", "🙁", "😞", "💔", "😿", "😔", "😟", "😕", "☹️", "😣", "😖", "😫", "😩", "🥺", "😡", "😠", "👎");
 
-    private static final Set<String> SAD_TOKENS = Set.of(
-            "bad", "sad", "terrible", "awful", "worst", "hate",
-            "poor", "upset", "angry", "broken", "unhappy",
-            "grief", "grieving", "mourning", "loss", "lost", "die", "died", "death", "hurt", "tragedy",
-            ":-(", ":(", "D:", "😢", "😭", "🙁", "😞", "💔", "👎"
-    );
+        Set<String> happyEmoticons = Set.of(":-)", ":)", ":D", ":-D", ";-)", ";)", "^_^", "^-^", "=)", "(:",
+                "😀", "😃", "😄", "😁", "😆", "😊", "🥰", "😍", "🤩", "🥳", "😌", "✨", "🎉", "❤️", "💖", "💪", "👍");
+        this.happyTokens = loadTokens("positive-words.txt", happyEmoticons);
+        this.sadTokens = loadTokens("negative-words.txt", sadEmoticons);
+    }
+
+    /**
+     * Loads tokens from a resource file and combines them with baseline emoticons using Java Streams.
+     *
+     * @param filename resource filename located in conf/
+     * @param emoticons default symbols/emojis
+     * @return unmodifiable Set of lowercased tokens
+     * @author Maliheh Sharafi
+     */
+    private Set<String> loadTokens(String filename, Set<String> emoticons) {
+        Set<String> tokens = new HashSet<>(emoticons);
+
+        InputStream is = getClass().getClassLoader().getResourceAsStream(filename);
+        if (is != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                Set<String> fileWords = reader.lines()
+                        .map(String::trim)
+                        .map(String::toLowerCase)
+                        .filter(line -> !line.isEmpty())
+                        .collect(Collectors.toSet());
+                tokens.addAll(fileWords);
+            } catch (Exception e) {
+                System.err.println("Error reading sentiment token file '" + filename + "': " + e.getMessage());            }
+        }
+        return Collections.unmodifiableSet(tokens);
+
+    }
 
     /**
      * Strips HTML markup from raw Mastodon post content.
@@ -67,11 +100,11 @@ public class SentimentAnalyzer {
                 .toList();
 
         long happyCount = tokens.stream()
-                .filter(HAPPY_TOKENS::contains)
+                .filter(happyTokens::contains)
                 .count();
 
         long sadCount = tokens.stream()
-                .filter(SAD_TOKENS::contains)
+                .filter(sadTokens::contains)
                 .count();
 
         return Sentiment.fromCounts(happyCount, sadCount);
