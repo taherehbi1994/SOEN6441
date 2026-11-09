@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
  * SentimentTest
  *
  * @author Maliheh Sharafi
+ * @author Amr Abdalla
  */
 public class SentimentTest{
     /**
@@ -73,4 +74,23 @@ public class SentimentTest{
         assertEquals(Sentiment.NEUTRAL, Sentiment.fromCounts(2, 1));
     }
 
+    /**
+     * Tests the CSS class, color and emoji of each sentiment.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testEnumConstantsDisplayProperties() {
+        assertEquals("sentiment-happy", Sentiment.HAPPY.getCssClass());
+        assertEquals("#16a34a", Sentiment.HAPPY.getColor());
+        assertEquals("😊", Sentiment.HAPPY.getEmoji());
+
+        assertEquals("sentiment-sad", Sentiment.SAD.getCssClass());
+        assertEquals("#dc2626", Sentiment.SAD.getColor());
+        assertEquals("🙁", Sentiment.SAD.getEmoji());
+
+        assertEquals("sentiment-neutral", Sentiment.NEUTRAL.getCssClass());
+        assertEquals("#64748b", Sentiment.NEUTRAL.getColor());
+        assertEquals("😐", Sentiment.NEUTRAL.getEmoji());
+    }
 }

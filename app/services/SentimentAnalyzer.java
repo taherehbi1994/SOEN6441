@@ -49,21 +49,37 @@ public class SentimentAnalyzer {
      */
     private Set<String> loadTokens(String filename, Set<String> emoticons) {
         Set<String> tokens = new HashSet<>(emoticons);
-
-        InputStream is = getClass().getClassLoader().getResourceAsStream(filename);
-        if (is != null) {
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                Set<String> fileWords = reader.lines()
-                        .map(String::trim)
-                        .map(String::toLowerCase)
-                        .filter(line -> !line.isEmpty())
-                        .collect(Collectors.toSet());
-                tokens.addAll(fileWords);
-            } catch (Exception e) {
-                System.err.println("Error reading sentiment token file '" + filename + "': " + e.getMessage());            }
-        }
+        tokens.addAll(readWords(getClass().getClassLoader().getResourceAsStream(filename), filename));
         return Collections.unmodifiableSet(tokens);
+    }
 
+    /**
+     * Reads a word list, one word per line, using Java Streams. Words are
+     * trimmed and lowercased, and blank lines are skipped.
+     * <p>
+     * Package-private so that unit tests can pass a missing, blank-lined or
+     * unreadable word list.
+     *
+     * @param is       the word list, or null if the file was not found
+     * @param filename the name of the file, used in the error message
+     * @return the words; empty if the list is missing or cannot be read
+     * @author Maliheh Sharafi
+     * @author Amr Abdalla
+     */
+    Set<String> readWords(InputStream is, String filename) {
+        if (is == null) {
+            return Collections.emptySet();
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            return reader.lines()
+                    .map(String::trim)
+                    .map(String::toLowerCase)
+                    .filter(line -> !line.isEmpty())
+                    .collect(Collectors.toSet());
+        } catch (Exception e) {
+            System.err.println("Error reading sentiment token file '" + filename + "': " + e.getMessage());
+            return Collections.emptySet();
+        }
     }
 
     /**

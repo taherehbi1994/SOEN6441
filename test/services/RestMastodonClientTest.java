@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
  *  the HTTP client, the request and the response are mocks.
  *
  * @author Tahereh Bijani
+ * @author Amr Abdalla
  */
 public class RestMastodonClientTest {
 
@@ -156,5 +157,56 @@ public class RestMastodonClientTest {
         fetch(new RestMastodonClient(ws, config), Optional.empty());
 
         verify(request).addHeader("Authorization", "Bearer ");
+    }
+
+    /**
+     * Tests that min_id is sent, and max_id is not, when newer posts are
+     * requested.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void fetchSendsMinIdForNewerPosts() {
+        when(response.asJson()).thenReturn(Json.parse("[]"));
+
+        new RestMastodonClient(ws, config)
+                .fetchPostsByHashtag("java", Optional.empty(), Optional.of("77"))
+                .toCompletableFuture().join();
+
+        verify(request).addQueryParameter("min_id", "77");
+        verify(request, never()).addQueryParameter(eq("max_id"), anyString());
+    }
+
+    /**
+     * Tests that the older and newer cursors are read from the Link header.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void linkHeaderGivesBothCursors() {
+        when(response.asJson()).thenReturn(Json.parse("[]"));
+        when(response.getSingleHeader("Link")).thenReturn(Optional.of(
+                "<https://mastodon.social/api/v1/timelines/tag/java?max_id=111>; rel=\"next\", "
+                + "<https://mastodon.social/api/v1/timelines/tag/java?min_id=222>; rel=\"prev\""));
+
+        PostPage page = fetch(new RestMastodonClient(ws, config), Optional.empty());
+
+        assertEquals(Optional.of("111"), page.olderCursor());
+        assertEquals(Optional.of("222"), page.newerCursor());
+    }
+
+    /**
+     * Tests that a missing Link header gives no cursors.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void missingLinkHeaderGivesNoCursors() {
+        when(response.asJson()).thenReturn(Json.parse("[]"));
+
+        PostPage page = fetch(new RestMastodonClient(ws, config), Optional.empty());
+
+        assertEquals(Optional.empty(), page.olderCursor());
+        assertEquals(Optional.empty(), page.newerCursor());
     }
 }

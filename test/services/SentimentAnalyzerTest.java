@@ -1,11 +1,20 @@
 package services;
 
+import models.Account;
+import models.Post;
 import models.Sentiment;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 
@@ -13,6 +22,7 @@ import static org.junit.Assert.assertEquals;
  * SentimentAnalyzerTest
  *
  * @author Maliheh Sharafi
+ * @author Amr Abdalla
  */
 public class SentimentAnalyzerTest{
 
@@ -187,5 +197,71 @@ public class SentimentAnalyzerTest{
     public void testAnalyzePost_EmptyOrNullPostList_ReturnsNeutral() {
         assertEquals(Sentiment.NEUTRAL, analyzer.analyzePosts(null));
         assertEquals(Sentiment.NEUTRAL, analyzer.analyzePosts(Collections.emptyList()));
+    }
+
+    /**
+     * Tests that a missing word list gives no words.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testReadWords_MissingFile_ReturnsEmpty() {
+        assertEquals(Set.of(), analyzer.readWords(null, "missing.txt"));
+    }
+
+    /**
+     * Tests that words are trimmed and lowercased, and blank lines skipped.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testReadWords_BlankLinesAndCase_TrimsLowercasesAndSkipsBlanks() {
+        InputStream words = new ByteArrayInputStream(
+                "Good\r\n\n   \n  HAPPY  \n".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(Set.of("good", "happy"), analyzer.readWords(words, "words.txt"));
+    }
+
+    /**
+     * Tests that a word list that fails while being read gives no words
+     * instead of an error.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testReadWords_UnreadableFile_ReturnsEmpty() {
+        InputStream broken = new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("disk error");
+            }
+        };
+
+        assertEquals(Set.of(), analyzer.readWords(broken, "broken.txt"));
+    }
+
+    /**
+     * Tests that punctuation at the start of a post does not count as a token.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAnalyzePost_LeadingPunctuation_IgnoresEmptyToken() {
+        assertEquals(Sentiment.HAPPY, analyzer.analyzeSinglePost("<p>(great)</p>"));
+    }
+
+    /**
+     * Tests that analyzePosts skips null posts and evaluates the content of
+     * the others.
+     *
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAnalyzePosts_HappyPostsWithNull_ReturnsHappy() {
+        Account author = new Account("1", "alice", "alice", "Alice", false, false);
+        Post happy = new Post("1", author, Instant.parse("2026-11-01T12:00:00Z"), "en",
+                "great awesome wonderful", "https://mastodon.social/@alice/1", "public");
+
+        assertEquals(Sentiment.HAPPY, analyzer.analyzePosts(Arrays.asList(happy, null, happy)));
     }
 }

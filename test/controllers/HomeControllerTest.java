@@ -19,12 +19,14 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static play.mvc.Http.Status.OK;
 import static play.test.Helpers.GET;
@@ -35,6 +37,7 @@ import java.util.Optional;
  *
  * @author Tahereh Bijani (initial setup and post details)
  * @author Maliheh Sharafi (error handling and sentiment analysis)
+ * @author Amr Abdalla (author analysis)
  */
 public class HomeControllerTest extends WithApplication {
 
@@ -316,5 +319,179 @@ public class HomeControllerTest extends WithApplication {
         Result result = controller.postDetails("java", "12345").toCompletableFuture().get();
 
         assertEquals(Http.Status.UNAUTHORIZED, result.status());
+    }
+
+    /**
+     * Creates a post written by the given author.
+     *
+     * @param id     the post id
+     * @param author the author
+     * @return the post
+     * @author Amr Abdalla
+     */
+    private static Post postBy(String id, Account author) {
+        return new Post(id, author, Instant.parse("2026-11-01T12:00:00Z"), "en",
+                "post " + id, "https://mastodon.social/@" + author.getAcct() + "/" + id, "public");
+    }
+
+    /**
+     * Creates an account whose username and display name are its acct.
+     *
+     * @param id   the account id
+     * @param acct the account handle
+     * @return the account
+     * @author Amr Abdalla
+     */
+    private static Account account(String id, String acct) {
+        return new Account(id, acct, acct, acct, false, false);
+    }
+
+    /**
+     * Counts how many times a piece of text appears in another.
+     *
+     * @param text  the text to search in
+     * @param piece the text to count
+     * @return the number of times {@code piece} appears in {@code text}
+     * @author Amr Abdalla
+     */
+    private static int count(String text, String piece) {
+        return text.split(java.util.regex.Pattern.quote(piece), -1).length - 1;
+    }
+
+    /**
+     * Tests that the author page ranks the authors of the requested page,
+     * most posts first, marks only the top author, and links back to the same
+     * page of results.
+     *
+     * @throws Exception if future completion fails
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAuthorStats_ClearWinner_RanksAuthorsMostPostsFirst() throws Exception {
+        Account alice = account("1", "alice");
+        Account bob = account("2", "bob");
+        Account zoe = account("3", "zoe");
+        PostPage page = new PostPage(List.of(postBy("10", bob), postBy("11", zoe),
+                postBy("12", alice), postBy("13", zoe)), Optional.empty(), Optional.empty());
+        when(mockSearchService.searchPosts("java", Optional.of("50"), Optional.empty()))
+                .thenReturn(CompletableFuture.completedFuture(page));
+
+        Result result = controller.authorStats("java", Optional.of("50"), Optional.empty())
+                .toCompletableFuture().get();
+
+        assertEquals(Http.Status.OK, result.status());
+        String body = Helpers.contentAsString(result);
+        assertTrue(body.indexOf("@zoe") < body.indexOf("@alice"));
+        assertTrue(body.indexOf("@alice") < body.indexOf("@bob"));
+        assertEquals(1, count(body, "Top contributor"));
+        assertTrue(body.contains("max_id=50"));
+    }
+
+    /**
+     * Tests that every author tied for the most posts is marked as a top
+     * contributor.
+     *
+     * @throws Exception if future completion fails
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAuthorStats_TieAtTop_MarksEveryTiedAuthor() throws Exception {
+        Account alice = account("1", "alice");
+        Account bob = account("2", "bob");
+        Account carol = account("3", "carol");
+        PostPage page = new PostPage(List.of(postBy("10", bob), postBy("11", carol),
+                postBy("12", alice), postBy("13", bob), postBy("14", alice)),
+                Optional.empty(), Optional.empty());
+        when(mockSearchService.searchPosts("java", Optional.empty(), Optional.empty()))
+                .thenReturn(CompletableFuture.completedFuture(page));
+
+        Result result = controller.authorStats("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
+
+        assertEquals(Http.Status.OK, result.status());
+        String body = Helpers.contentAsString(result);
+        assertEquals(2, count(body, "Top contributor"));
+        assertTrue(body.indexOf("@alice") < body.indexOf("@bob"));
+        assertTrue(body.indexOf("@bob") < body.indexOf("@carol"));
+    }
+
+    /**
+     * Tests that a page without posts shows a message instead of a ranking.
+     *
+     * @throws Exception if future completion fails
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAuthorStats_EmptyPage_ShowsNoAuthorsMessage() throws Exception {
+        PostPage emptyPage = new PostPage(Collections.emptyList(), Optional.empty(), Optional.empty());
+        when(mockSearchService.searchPosts("java", Optional.empty(), Optional.empty()))
+                .thenReturn(CompletableFuture.completedFuture(emptyPage));
+
+        Result result = controller.authorStats("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
+
+        assertEquals(Http.Status.OK, result.status());
+        String body = Helpers.contentAsString(result);
+        assertTrue(body.contains("No authors found for #java"));
+        assertEquals(0, count(body, "Top contributor"));
+    }
+
+    /**
+     * Tests that an invalid hashtag returns 400 Bad Request without asking
+     * the search service.
+     *
+     * @throws Exception if future completion fails
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAuthorStats_InvalidHashtag_ReturnsBadRequest() throws Exception {
+        Result result = controller.authorStats("bad tag!", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
+
+        assertEquals(Http.Status.BAD_REQUEST, result.status());
+        assertTrue(Helpers.contentAsString(result).contains("Invalid hashtag format"));
+        verifyNoInteractions(mockSearchService);
+    }
+
+    /**
+     * Tests that a Mastodon error on the author page returns the API status.
+     *
+     * @throws Exception if future completion fails
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testAuthorStats_ApiError_ReturnsApiStatus() throws Exception {
+        when(mockSearchService.searchPosts("java", Optional.empty(), Optional.empty()))
+                .thenReturn(CompletableFuture.failedFuture(
+                        new MastodonApiException(Http.Status.SERVICE_UNAVAILABLE)));
+
+        Result result = controller.authorStats("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
+
+        assertEquals(Http.Status.SERVICE_UNAVAILABLE, result.status());
+        assertTrue(Helpers.contentAsString(result).contains("Mastodon API returned error"));
+    }
+
+    /**
+     * Tests that an error with no cause is still handled, returning 502 Bad
+     * Gateway. A CompletionException is passed on as it is (not wrapped
+     * again), so this one reaches the error handler without a cause.
+     *
+     * @throws Exception if future completion fails
+     * @author Amr Abdalla
+     */
+    @Test
+    public void testSearchHashtag_ErrorWithoutCause_ReturnsBadGateway() throws Exception {
+        CompletionException withoutCause = new CompletionException("Connection lost") {
+            private static final long serialVersionUID = 1L;
+        };
+        when(mockSearchService.searchPosts(eq("java"), any(), any()))
+                .thenReturn(CompletableFuture.failedFuture(withoutCause));
+
+        Result result = controller.fetchHashtagTimeline("java", Optional.empty(), Optional.empty())
+                .toCompletableFuture().get();
+
+        assertEquals(Http.Status.BAD_GATEWAY, result.status());
+        assertTrue(Helpers.contentAsString(result).contains("Unable to retrieve posts from Mastodon"));
     }
 }
