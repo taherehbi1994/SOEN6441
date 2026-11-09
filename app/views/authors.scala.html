@@ -25,7 +25,8 @@
 
             @defining(ranking.values.iterator.next.longValue) { topCount =>
             <ul class="author-list">
-            @for(entry <- ranking.entrySet) {
+            @* toSeq keeps the ranking order; looping over the Set directly would not *@
+            @for(entry <- ranking.entrySet.asScala.toSeq) {
                 <li class="post-card author-row @if(entry.getValue.longValue == topCount) {author-top}">
                     <span class="post-avatar avatar-@java.lang.Math.floorMod(entry.getKey.getAcct.hashCode, 6)"
                           aria-hidden="true">@entry.getKey.getDisplayName.take(1)</span>
