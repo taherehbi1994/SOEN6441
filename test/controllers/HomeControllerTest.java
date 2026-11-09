@@ -61,7 +61,7 @@ public class HomeControllerTest extends WithApplication {
     public void setUp() {
         mockSearchService = mock(SearchService.class);
         SentimentAnalyzer sentimentAnalyzer = new SentimentAnalyzer();
-        controller = new HomeController(mockSearchService, sentimentAnalyzer);
+        controller = new HomeController(mockSearchService, sentimentAnalyzer, new services.AuthorAnalyzer());
     }
 
     /**

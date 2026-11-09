@@ -1,6 +1,7 @@
 package models;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Objects;
 
 public class Account {
 
@@ -48,6 +49,24 @@ public class Account {
 
     public boolean isBot() {
 	return bot;
+    }
+
+    /**
+     * Two accounts are equal when they have the same account id, even if
+     * other details (such as the display name) differ between posts.
+     *
+     * @param other the object to compare with
+     * @return true if {@code other} is an Account with the same id
+     * @author Amr Abdalla
+     */
+    @Override
+    public boolean equals(Object other) {
+	return other instanceof Account account && this.id.equals(account.id);
+    }
+    
+    @Override
+    public int hashCode() {
+    	return Objects.hashCode(id);
     }
 
     @Override
