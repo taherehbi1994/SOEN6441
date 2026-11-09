@@ -5,4 +5,5 @@ GET  /hashtag  controllers.HomeController.fetchHashtagTimeline(hashtag: String, 
 # Map static resources from the /public folder to the /assets URL path
 GET     /assets/*file     controllers.Assets.versioned(path="/public", file: Asset)
 GET     /post     controllers.HomeController.postDetails(hashtag: String, id: String)
+GET     /authors  controllers.HomeController.authorStats(hashtag: String, max_id: java.util.Optional[String], min_id: java.util.Optional[String])
 

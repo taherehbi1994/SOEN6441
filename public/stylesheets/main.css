@@ -609,3 +609,71 @@ main.container {
   background: var(--primary-hover);
   border-color: var(--primary-hover);
 }
+
+.feed-stat-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.feed-stat-link:hover {
+  text-decoration: underline;
+}
+
+.author-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.author-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.author-names {
+  flex: 1;
+  min-width: 0;
+}
+
+.author-names .post-author,
+.author-names .post-acct {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.author-top {
+  border-color: var(--primary);
+}
+
+.author-top-badge {
+  background: var(--primary-light);
+  color: var(--primary-hover);
+}
+
+.author-count {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.author-count-value {
+  display: block;
+  color: var(--text-main);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+@media (max-width: 480px) {
+  .author-top-badge {
+    display: none;
+  }
+}

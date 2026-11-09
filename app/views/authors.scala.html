@@ -1,0 +1,50 @@
+@*
+ * Author analysis page: the authors of one page of results for a hashtag,
+ * ranked by how many of the posts each one contributed.
+ * Ties are kept; every author with the highest count is marked as a top
+ * contributor.
+ *
+ * @author Amr Abdalla
+ *@
+@(hashtag: String, ranking: java.util.Map[models.Account, java.lang.Long], olderThanId: java.util.Optional[String], newerThanId: java.util.Optional[String])
+
+@main("Top authors for #" + hashtag + " - MAWA") {
+    <section class="feed">
+        <a class="feed-back" href="@routes.HomeController.fetchHashtagTimeline(hashtag, olderThanId, newerThanId)">&larr; Back to #@hashtag</a>
+
+        <h1 class="feed-title">Top authors for <span class="feed-tag">#@hashtag</span></h1>
+
+        @if(ranking.isEmpty) {
+            <p class="feed-count">On the current page of results</p>
+            <div class="feed-empty">No authors found for #@hashtag on this page.</div>
+        } else {
+            <p class="feed-count">
+                @ranking.size @if(ranking.size == 1) {author} else {authors}
+                on the current page of results, ranked by number of posts
+            </p>
+
+            @defining(ranking.values.iterator.next.longValue) { topCount =>
+            <ul class="author-list">
+            @* toSeq keeps the ranking order; looping over the Set directly would not *@
+            @for(entry <- ranking.entrySet.asScala.toSeq) {
+                <li class="post-card author-row @if(entry.getValue.longValue == topCount) {author-top}">
+                    <span class="post-avatar avatar-@java.lang.Math.floorMod(entry.getKey.getAcct.hashCode, 6)"
+                          aria-hidden="true">@entry.getKey.getDisplayName.take(1)</span>
+                    <div class="author-names">
+                        <div class="post-author">@entry.getKey.getDisplayName</div>
+                        <div class="post-acct">@("@" + entry.getKey.getAcct)</div>
+                    </div>
+                    @if(entry.getValue.longValue == topCount) {
+                        <span class="post-badge author-top-badge">Top contributor</span>
+                    }
+                    <span class="author-count">
+                        <span class="author-count-value">@entry.getValue</span>
+                        @if(entry.getValue.longValue == 1L) {post} else {posts}
+                    </span>
+                </li>
+            }
+            </ul>
+            }
+        }
+    </section>
+}

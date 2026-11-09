@@ -2,8 +2,9 @@
  * Results page: shows the posts found for a hashtag.
  * @author Tahereh Bijani
  * @author Maliheh Sharafi
+ * @author Amr Abdalla
  *@
-@(hashtag: String, page: models.PostPage, overallSentiment: models.Sentiment)
+@(hashtag: String, page: models.PostPage, overallSentiment: models.Sentiment, olderThanId: java.util.Optional[String], newerThanId: java.util.Optional[String])
 
 @formatDate(instant: java.time.Instant) = @{
     java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm")
@@ -30,6 +31,9 @@
             <div>
                 <h1 class="feed-title" style="margin: 0;">Posts tagged <span class="feed-tag">#@hashtag</span></h1>
                 <p class="feed-count" style="margin: 4px 0 0 0; color: #64748b;">Showing @page.posts.size @if(page.posts.size == 1) {post} else {posts}</p>
+                @if(!page.posts.isEmpty) {
+                    <a class="feed-stat-link" href="@routes.HomeController.authorStats(hashtag, olderThanId, newerThanId)">Top authors on this page &rarr;</a>
+                }
             </div>
 
 			@if(!page.posts.isEmpty) {
