@@ -609,10 +609,6 @@ main.container {
   background: var(--primary-hover);
   border-color: var(--primary-hover);
 }
-/* ==========================================================================
-    Author analysis
-    @author Amr Abdalla
-   ========================================================================== */
 
 .feed-stat-link {
   display: inline-block;
