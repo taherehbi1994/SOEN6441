@@ -17,7 +17,8 @@ Hashtag search | Amr Abdalla |
 Pagination | Amr Abdalla |
 Author analysis (authors with the most posts) | Amr Abdalla |
 
-The architecture diagram is in [ARCHITECTURE.md](ARCHITECTURE.md).
+The architecture diagram is in [ARCHITECTURE.md](ARCHITECTURE.md), and the
+design document is in [DESIGN.md](DESIGN.md).
 
 ## Install and run
 
