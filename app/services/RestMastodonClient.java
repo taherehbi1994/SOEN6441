@@ -22,64 +22,68 @@ import play.libs.ws.WSResponse;
 import play.mvc.Http;
 
 /**
- * MastodonClient that reads posts from the Mastodon REST API
- * (GET /api/v1/timelines/tag/{hashtag}) using Play's asynchronous WSClient.
- * The server address and access token come from application.conf, which
- * reads them from the MASTODON_INSTANCE and MASTODON_ACCESS_TOKEN
- * environment variables, so no token is ever written in the code.
+ * MastodonClient that reads posts from the Mastodon REST API (GET
+ * /api/v1/timelines/tag/{hashtag}) using Play's asynchronous WSClient. The
+ * server address and access token come from application.conf, which reads them
+ * from the MASTODON_INSTANCE and MASTODON_ACCESS_TOKEN environment variables,
+ * so no token is ever written in the code.
  * 
  * @author Tahereh Bijani
  *
  */
 public class RestMastodonClient implements MastodonClient {
 
-    /** Maximum number of posts per request allowed by the Mastodon API. */
-     private static final int REQUEST_LIMIT = 40;
+	/** Maximum number of posts per request allowed by the Mastodon API. */
+	private static final int REQUEST_LIMIT = 40;
 
-    /** Play's HTTP client used to call Mastodon. */
-    private final WSClient ws;
+	/** Play's HTTP client used to call Mastodon. */
+	private final WSClient ws;
 
-    /** Address of the Mastodon server, e.g. https://mastodon.social. */
-    private final String instanceUrl;
+	/** Address of the Mastodon server, e.g. https://mastodon.social. */
+	private final String instanceUrl;
 
-    /** Access token of the team's Mastodon application. */
-    private final String accessToken;
+	/** Access token of the team's Mastodon application. */
+	private final String accessToken;
 
+	@Inject
+	public RestMastodonClient(WSClient ws, Config config) {
+		this.ws = ws;
+		this.instanceUrl = config.getString("mastodon.instance");
+		this.accessToken = config.hasPath("mastodon.token")
+				? config.getString("mastodon.token")
+				: "";
+	}
 
-    @Inject
-    public RestMastodonClient(WSClient ws, Config config) {
-         this.ws = ws;
-         this.instanceUrl = config.getString("mastodon.instance");
-         this.accessToken = config.hasPath("mastodon.token") ? config.getString("mastodon.token") : "";
-    }
-
-    /**
+	/**
 	 * {@inheritDoc}
 	 * <p>
-	 * Requests up to  {@value #REQUEST_LIMIT} posts. {@code maxId} and
-	 * {@code minId} are  sent to Mastodon as the {@code max_id} and
-	 * {@code min_id}  query parameters when present.
+	 * Requests up to {@value #REQUEST_LIMIT} posts. {@code maxId} and
+	 * {@code minId} are sent to Mastodon as the {@code max_id} and
+	 * {@code min_id} query parameters when present.
+	 * 
 	 * @author Tahereh Bijani
 	 */
-    @Override
-    public CompletionStage<PostPage> fetchPostsByHashtag(String hashtag, Optional<String> olderThanId, Optional<String> newerThanId) {
-         WSRequest request = ws.url(instanceUrl + "/api/v1/timelines/tag/"
-                         + URLEncoder.encode(hashtag, StandardCharsets.UTF_8))
-                 .addHeader("Accept", "application/json")
-                 .addHeader("Authorization", "Bearer " + accessToken)
-                 .addQueryParameter("limit", String.valueOf(REQUEST_LIMIT));
-        
-        if (olderThanId.isPresent()) {
-             request = request.addQueryParameter("max_id", olderThanId.get());
-        }
+	@Override
+	public CompletionStage<PostPage> fetchPostsByHashtag(String hashtag,
+			Optional<String> olderThanId, Optional<String> newerThanId) {
+		WSRequest request = ws
+				.url(instanceUrl + "/api/v1/timelines/tag/"
+						+ URLEncoder.encode(hashtag, StandardCharsets.UTF_8))
+				.addHeader("Accept", "application/json")
+				.addHeader("Authorization", "Bearer " + accessToken)
+				.addQueryParameter("limit", String.valueOf(REQUEST_LIMIT));
+
+		if (olderThanId.isPresent()) {
+			request = request.addQueryParameter("max_id", olderThanId.get());
+		}
 		if (newerThanId.isPresent()) {
 			request = request.addQueryParameter("min_id", newerThanId.get());
 		}
-		
+
 		return request.get().thenApply(this::toPostPage);
 	}
 
-    /**
+	/**
 	 * Finds the older cursor in the Link header. Mastodon puts max_id only in
 	 * the rel="next" link, so its rel does not need to be checked.
 	 */
@@ -90,7 +94,7 @@ public class RestMastodonClient implements MastodonClient {
 	 * the rel="prev" link, so its rel does not need to be checked.
 	 */
 	private final Pattern NEWER_CURSOR = Pattern.compile("min_id=(\\d+)");
-    
+
 	/**
 	 * Extracts a cursor id from Mastodon's Link header.
 	 *
@@ -102,8 +106,8 @@ public class RestMastodonClient implements MastodonClient {
 		Matcher m = pattern.matcher(linkHeader);
 		return m.find() ? Optional.of(m.group(1)) : Optional.empty();
 	}
-	
-    /**
+
+	/**
 	 * Turns Mastodon's answer into a post page, or fails if Mastodon returned
 	 * an error. The posts come from the JSON body; the older and newer cursors
 	 * come from the Link header, which is missing when the page is empty.
@@ -126,6 +130,5 @@ public class RestMastodonClient implements MastodonClient {
 		return new PostPage(posts, findCursor(OLDER_CURSOR, linkHeader),
 				findCursor(NEWER_CURSOR, linkHeader));
 	}
-	
 
 }

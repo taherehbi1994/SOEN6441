@@ -62,26 +62,26 @@
             @for(post <- page.posts) {
                 <li class="post-card">
                     <header class="post-head">
-                        <span class="post-avatar avatar-@java.lang.Math.floorMod(post.getAuthor.getAcct.hashCode, 6)"
-                              aria-hidden="true">@post.getAuthor.getDisplayName.take(1)</span>
+                        <span class="post-avatar avatar-@java.lang.Math.floorMod(post.author.acct.hashCode, 6)"
+                              aria-hidden="true">@post.author.displayName.take(1)</span>
                         <div>
-                            <div class="post-author">@post.getAuthor.getDisplayName</div>
-                            <div class="post-acct">@("@" + post.getAuthor.getAcct)</div>
+                            <div class="post-author">@post.author.displayName</div>
+                            <div class="post-acct">@("@" + post.author.acct)</div>
                         </div>
                     </header>
 
-                    <p class="post-text">@post.getContent</p>
+                    <p class="post-text">@post.content</p>
 
                     <footer class="post-foot">
-                        @if(post.getCreatedAt != null) {
-                            <time>@formatDate(post.getCreatedAt)</time>
+                        @if(post.createdAt != null) {
+                            <time>@formatDate(post.createdAt)</time>
                         }
-                        @if(!post.getLanguage.isEmpty) {
-                            <span class="post-badge">@post.getLanguage</span>
+                        @if(!post.language.isEmpty) {
+                            <span class="post-badge">@post.language</span>
                         }
-                        <span class="post-badge post-badge-visibility">@post.getVisibility</span>
-                        <a class="post-link" href="@routes.HomeController.postDetails(hashtag, post.getId)">Readability</a>
-                        <a class="post-link" href="@post.getUrl" target="_blank" rel="noopener">View on Mastodon</a>
+                        <span class="post-badge post-badge-visibility">@post.visibility</span>
+                        <a class="post-link" href="@routes.HomeController.postDetails(hashtag, post.id)">Readability</a>
+                        <a class="post-link" href="@post.url" target="_blank" rel="noopener">View on Mastodon</a>
                     </footer>
                 </li>
             }

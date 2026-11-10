@@ -15,7 +15,7 @@ import models.PostPage;
 
 /**
  * The Service layer of MAWA: the single entry point for getting posts.
-
+ * 
  * Some of the part have been asked from Cursor
  *
  * @author Tahereh Bijani
@@ -49,16 +49,17 @@ public class SearchService {
 	 * timeline (the newest post of the cached first page), its newer cursor is
 	 * removed so no "Previous" link is offered.
 	 *
-	 * @param hashtag the hashtag, without the # sign
-	 * @param olderThanId   if present, return the posts older than this id
-	 * @param newerThanId   if present, return the posts newer than this id
+	 * @param hashtag     the hashtag, without the # sign
+	 * @param olderThanId if present, return the posts older than this id
+	 * @param newerThanId if present, return the posts newer than this id
 	 * @return the page of posts, newest first, with its pagination cursors,
 	 *         once it is available
 	 */
 	public CompletionStage<PostPage> searchPosts(String hashtag,
 			Optional<String> olderThanId, Optional<String> newerThanId) {
-		
-		CompletionStage<PostPage> page = fetchCached(hashtag, olderThanId, newerThanId);
+
+		CompletionStage<PostPage> page = fetchCached(hashtag, olderThanId,
+				newerThanId);
 		CompletionStage<PostPage> firstPage = fetchCached(hashtag,
 				Optional.empty(), Optional.empty());
 		return page.thenCombine(firstPage,
@@ -77,23 +78,22 @@ public class SearchService {
 	 * @return the post, or empty if it cannot be found
 	 */
 	public CompletionStage<Optional<Post>> findPost(String hashtag, String id) {
-	    String prefix = hashtag.toLowerCase(Locale.ROOT) + "|";
-	    Optional<Post> cached = cache.entrySet().stream()
-	            .filter(entry -> entry.getKey().startsWith(prefix))
-	            .map(entry -> entry.getValue().toCompletableFuture())
-	            .filter(future -> future.isDone() && !future.isCompletedExceptionally())
-	            .flatMap(future -> future.join().posts().stream())
-	            .filter(post -> post.getId().equals(id))
-	            .findFirst();
-	    if (cached.isPresent()) {
-	        return CompletableFuture.completedFuture(cached);
-	    }
-	    return searchPosts(hashtag, Optional.empty(), Optional.empty())
-	            .thenApply(page -> page.posts().stream()
-	                    .filter(post -> post.getId().equals(id))
-	                    .findFirst());
+		String prefix = hashtag.toLowerCase(Locale.ROOT) + "|";
+		Optional<Post> cached = cache.entrySet().stream()
+				.filter(entry -> entry.getKey().startsWith(prefix))
+				.map(entry -> entry.getValue().toCompletableFuture())
+				.filter(future -> future.isDone()
+						&& !future.isCompletedExceptionally())
+				.flatMap(future -> future.join().posts().stream())
+				.filter(post -> post.id().equals(id)).findFirst();
+		if (cached.isPresent()) {
+			return CompletableFuture.completedFuture(cached);
+		}
+		return searchPosts(hashtag, Optional.empty(), Optional.empty())
+				.thenApply(page -> page.posts().stream()
+						.filter(post -> post.id().equals(id)).findFirst());
 	}
-	
+
 	/**
 	 * Checks whether a page reaches the top of the timeline.
 	 *
@@ -106,9 +106,9 @@ public class SearchService {
 		if (first.posts().isEmpty()) {
 			return true;
 		}
-		String topId = first.posts().get(0).getId();
+		String topId = first.posts().get(0).id();
 		return current.posts().stream()
-				.anyMatch(post -> post.getId().equals(topId));
+				.anyMatch(post -> post.id().equals(topId));
 	}
 
 	/**
@@ -120,10 +120,10 @@ public class SearchService {
 	private static PostPage withoutNewer(PostPage page) {
 		return new PostPage(page.posts(), page.olderCursor(), Optional.empty());
 	}
-	
+
 	/**
-	 * Returns the cached request for a page, or starts and caches a new one.
-	 * A request that fails is removed from the cache so it can be retried.
+	 * Returns the cached request for a page, or starts and caches a new one. A
+	 * request that fails is removed from the cache so it can be retried.
 	 *
 	 * @param hashtag the hashtag, without the # sign
 	 * @param maxId   if present, fetch the posts older than this id
@@ -147,15 +147,15 @@ public class SearchService {
 	 * Builds the cache key for one page of a hashtag. Hashtags are
 	 * case-insensitive, so the key uses the lower-case form.
 	 *
-	 * @param hashtag the hashtag, without the # sign
-	 * @param olderThanId   the older-than cursor, if any
-	 * @param newerThanId   the newer-than cursor, if any
+	 * @param hashtag     the hashtag, without the # sign
+	 * @param olderThanId the older-than cursor, if any
+	 * @param newerThanId the newer-than cursor, if any
 	 * @return a key unique to this hashtag and page
 	 */
 	private String cacheKey(String hashtag, Optional<String> olderThanId,
 			Optional<String> newerThanId) {
-		return hashtag.toLowerCase(Locale.ROOT) + "|max=" + olderThanId.orElse("")
-				+ "|min=" + newerThanId.orElse("");
+		return hashtag.toLowerCase(Locale.ROOT) + "|max="
+				+ olderThanId.orElse("") + "|min=" + newerThanId.orElse("");
 	}
-	 
+
 }

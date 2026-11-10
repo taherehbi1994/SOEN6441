@@ -1,8 +1,6 @@
 @*
  * Author analysis page: the authors of one page of results for a hashtag,
  * ranked by how many of the posts each one contributed.
- * Ties are kept; every author with the highest count is marked as a top
- * contributor.
  *
  * @author Amr Abdalla
  *@
@@ -28,11 +26,11 @@
             @* toSeq keeps the ranking order; looping over the Set directly would not *@
             @for(entry <- ranking.entrySet.asScala.toSeq) {
                 <li class="post-card author-row @if(entry.getValue.longValue == topCount) {author-top}">
-                    <span class="post-avatar avatar-@java.lang.Math.floorMod(entry.getKey.getAcct.hashCode, 6)"
-                          aria-hidden="true">@entry.getKey.getDisplayName.take(1)</span>
+                    <span class="post-avatar avatar-@java.lang.Math.floorMod(entry.getKey.acct.hashCode, 6)"
+                          aria-hidden="true">@entry.getKey.displayName.take(1)</span>
                     <div class="author-names">
-                        <div class="post-author">@entry.getKey.getDisplayName</div>
-                        <div class="post-acct">@("@" + entry.getKey.getAcct)</div>
+                        <div class="post-author">@entry.getKey.displayName</div>
+                        <div class="post-acct">@("@" + entry.getKey.acct)</div>
                     </div>
                     @if(entry.getValue.longValue == topCount) {
                         <span class="post-badge author-top-badge">Top contributor</span>
