@@ -3,6 +3,9 @@
 How the main components of MAWA fit together. Arrows point from the component
 that calls to the component being called.
 
+# Disclaimer
+The following diagram was written by Claude Opus 5.5. We reviewed it and found no reasons to change it.
+
 ## Diagram
 
 ```mermaid
