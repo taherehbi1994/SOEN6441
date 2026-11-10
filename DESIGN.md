@@ -1,8 +1,6 @@
 # MAWA design document
 
-A short description of the design of MAWA, Delivery 1. The component diagram
-is in [ARCHITECTURE.md](ARCHITECTURE.md), and how to install, configure and
-use the application is in [README.md](README.md).
+A short description of the design of MAWA.
 
 ## 1. Domain model
 
@@ -11,29 +9,24 @@ data only and have no knowledge of HTTP, Play or how the posts were fetched.
 
 | Type | Kind | What it represents |
 |---|---|---|
-| `Account` | record | The author of a post: `id`, `username`, `acct` (the handle used to mention them), `displayName`, `locked`, `bot`. Two accounts are equal when their **id** is equal, so posts by the same person are grouped together even if their display name changes. |
-| `Post` | record | One public post: `id`, `author` (an `Account`), `createdAt`, `language`, `content` (plain text, HTML removed), `url`, `visibility`. |
-| `PostPage` | record | One page of results: the `posts` (newest first) and the two pagination cursors, `olderCursor` and `newerCursor`, each empty when there is no page in that direction. |
-| `Sentiment` | enum | The result of sentiment analysis: `HAPPY` `:-)`, `SAD` `:-(` or `NEUTRAL` `:-|`, with the rule that decides between them (more than 70% happy or sad). |
+| `Account` | record | The author of a post: `id`, `username`, `acct` (the handle used to mention them), `displayName`, `locked`, `bot`. Two accounts are equal when their **id** is equal. |
+| `Post` | record | A public post: `id`, `author` (an `Account`), `createdAt` (publication date/time), `language`, `content` (as plain text), `url` (link to original Mastodon post), `visibility`. |
+| `PostPage` | record | A page of results: the `posts` and their two pagination cursors, `olderCursor` and `newerCursor`, each empty when there is no page in that direction. |
+| `Sentiment` | enum | The result of sentiment analysis: `HAPPY` `:-)`, `SAD` `:-(` or `NEUTRAL` `:-|`, with the rule that decides between them. |
 
 Records were chosen because the data never changes once read: they are
-thread-safe, have no setters to misuse, and give `equals`, `hashCode` and
-accessors for free.
-
-`Post.fromJson` and `Account.fromJson` turn Mastodon's JSON *status* and
-*account* objects into these records. The Mastodon streaming API sends the same
-status objects, so these factories work for both delivery mechanisms.
+thread-safe and give accessors for free.
 
 ## 2. Responsibility of each major component
 
 | Component | Responsibility |
 |---|---|
-| `HomeController` | The only controller. Validates and cleans the hashtag, asks `SearchService` for a page, passes the posts to the analysis components and renders a view, or an error page with the right HTTP status. Contains no business logic. |
+| `HomeController` | The only controller. Validates and cleans the hashtag, asks `SearchService` for a page, passes the posts to the analysis components and renders a view, or an error page with the right HTTP status. |
 | `SearchService` | The single entry point for getting posts. Caches each page under its hashtag and cursors so Mastodon is asked for each page only once, decides whether a "Previous" page exists, and finds a single post among the cached pages. |
 | `MastodonClient` / `RestMastodonClient` | Fetch one page of posts for a hashtag from Mastodon (see section 3). |
-| `SentimentAnalyzer` | Classifies a post as happy, sad or neutral from lists of words, emojis and emoticons, and works out the overall sentiment of a page. |
-| `Readability` | Computes the Flesch Reading Ease and Flesch-Kincaid Grade Level of a post, and their averages over a page. |
-| `AuthorAnalyzer` | Counts the posts of each author on a page and ranks the authors, most posts first, ties ordered by handle. |
+| `SentimentAnalyzer` | Classifies a post as happy, sad or neutral from lists of words, and works out the overall sentiment of a page. |
+| `Readability` | Computes the Flesch Reading Ease and Flesch-Kincaid Grade Level of each post, and their averages over a page. |
+| `AuthorAnalyzer` | Counts the posts of each author on a page and ranks the authors, most posts first. |
 | Twirl views | Turn the results into HTML: search page, results, post details, author ranking, errors. |
 
 The analysis components are independent of each other and of Mastodon: each
@@ -57,10 +50,6 @@ takes posts (or text) and returns a value, with no shared state.
 - **Configuration is external.** The instance and token come from the
   `MASTODON_INSTANCE` and `MASTODON_ACCESS_TOKEN` environment variables through
   `conf/application.conf`; no secret is in the code.
-- **Swappable by dependency injection.** `@ImplementedBy(RestMastodonClient.class)`
-  tells Guice which implementation to use. Tests replace the client with a
-  Mockito mock, so no test ever calls Mastodon; another implementation (for
-  example a streaming one) can be injected the same way.
 
 ## 4. Where Java Streams are used, and why
 
@@ -76,27 +65,18 @@ takes posts (or text) and returns a value, with no shared state.
 
 Overall, streams keep the processing declarative (*what* is computed rather
 than *how* to loop), avoid mutable counters, and make each analysis a pure
-function of its input, which is easy to test.
+function of its input, which is easy to read and test.
 
 ## 5. How the design can evolve toward Delivery 2
+Since only `RestMastodonClient` depends on the Mastodon REST API, moving to the
+streaming API mainly affects the client side: `MastodonClient` will need a
+streaming method (or a new interface) that delivers posts as they arrive, with a
+new implementation for the streaming API.
 
-Delivery 2 replaces the request/response flow with the Mastodon streaming API,
-Pekko actors and WebSockets. The current design prepares for this as follows:
+The `Post` and `Account` records and the analysis components
+(`SentimentAnalyzer`, `Readability`, `AuthorAnalyzer`) can be reused unchanged.
 
-- **A new client, same model.** A streaming client can read
-  `/api/v1/streaming` and turn each incoming status into the same `Post`
-  record with `Post.fromJson`. Only the code that *receives* posts changes; the
-  `Post`, `Account` and `PostPage` types stay as they are.
-- **Analysis code is reused unchanged.** `SentimentAnalyzer`, `Readability` and
-  `AuthorAnalyzer` work on a list of posts and keep no state, so an actor can
-  call them each time new posts arrive, on whatever posts it currently holds.
-- **Immutable messages for actors.** Records are immutable and thread-safe, so
-  `Post`s can be passed between actors as messages without copying.
-- **Already asynchronous.** Controller actions and the Mastodon client already
-  use `CompletionStage` and never block, which fits the actor and stream model.
-- **The cache becomes actor state.** The role of `SearchService` (one source of
-  posts per hashtag, shared by every analysis) maps onto an actor per search
-  that holds the latest posts, instead of a map of cached pages.
-- **The controller gains a WebSocket endpoint.** `HomeController` remains the
-  single controller; a WebSocket action connects the browser to the actor of
-  its search, which pushes updated posts and analysis results as they change.
+The rest of the work is new: Pekko actors to receive and analyse posts per
+search, a WebSocket action in `HomeController` with its route, and JavaScript in
+the results page to show updates. `SearchService`'s cache will likely be
+replaced by the actors' state.
