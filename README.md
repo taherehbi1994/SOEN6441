@@ -1,15 +1,21 @@
 # MAWA: Mastodon Analysis Web App
 
-A Play Framework (Java) web application for SOEN 6441, Delivery 1. You enter a
-hashtag, MAWA fetches the public Mastodon posts for it through the Mastodon
-REST API, shows them page by page, and analyses them.
+A Play Framework (Java) web application that analyzes public Mastodon posts for a an input hashtag. 
+It features the overall post readability of the given posts, a sentiment analysis of them and
+shows the contribution of each author to the hashtag.
+This application is made for SOEN 6441, Delivery 1.
 
-| Part | Feature | Team member |
-|---|---|---|
-| Group | Play setup, hashtag search, post display, pagination, caching, error handling | All members |
-| Individual | Post readability (Flesch Reading Ease and Flesch-Kincaid Grade Level) | Tahereh Bijani |
-| Individual | Sentiment analysis (happy, sad or neutral) | Maliheh Sharafi |
-| Individual | Author analysis (authors with the most posts) | Amr Abdalla |
+Feature | Team member |
+---|---|
+Play setup | All members |
+Post display | Tahereh Bijani |
+Caching | Tahereh Bijani |
+Post readability (Flesch Reading Ease and Flesch-Kincaid Grade Level) | Tahereh Bijani |
+Error handling | Maliheh Sharafi |
+Sentiment analysis (happy, sad or neutral) | Maliheh Sharafi |
+Hashtag search | Amr Abdalla |
+Pagination | Amr Abdalla |
+Author analysis (authors with the most posts) | Amr Abdalla |
 
 The architecture diagram is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -33,14 +39,14 @@ The architecture diagram is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 3. Open <http://localhost:9000> in a browser.
 
-The first run takes a few minutes while sbt downloads the dependencies.
+That's it, you have the app running!
 
 ## Configure the Mastodon instance
 
 MAWA reads the instance from the `MASTODON_INSTANCE` environment variable.
 If it is not set, it uses `https://mastodon.social`.
 
-Set it in the terminal you will run sbt from, without a trailing slash:
+The following table shows how to set it in your terminal:
 
 | Shell | Command |
 |---|---|
@@ -54,8 +60,7 @@ The mapping from environment variable to setting is in `conf/application.conf`
 ## Configure the access token
 
 MAWA sends a user access token with every request. It reads the token from the
-`MASTODON_ACCESS_TOKEN` environment variable; there is no default, and the
-token is never stored in the code or the repository.
+`MASTODON_ACCESS_TOKEN` environment variable.
 
 **Getting a token**
 
@@ -66,23 +71,20 @@ token is never stored in the code or the repository.
 
 **Setting it**
 
+Same as setting the MASTODON_INSTANCE:
 | Shell | Command |
 |---|---|
 | Windows Command Prompt | `set MASTODON_ACCESS_TOKEN=your-token` |
 | Windows PowerShell | `$env:MASTODON_ACCESS_TOKEN = "your-token"` |
 | macOS / Linux | `export MASTODON_ACCESS_TOKEN=your-token` |
 
-Set it in the same terminal as `sbt run`. MAWA does not read `.env` files; they
-are listed in `.gitignore` only so a token saved in one is never committed.
-
 If the token is missing or wrong, Mastodon rejects the request and MAWA shows
 "Mastodon authentication failed. Please verify access token."
 
-## Use the application
+## Using the application
 
 1. **Search.** On the home page, type a hashtag without the `#` (for example
-   `java`) and press **Search**. A leading `#` is removed if you type one.
-   Hashtags may contain only letters, digits and underscores.
+   `java`) and press **Search**. Hashtags may contain only letters, digits and underscores.
 2. **Read the results.** Each post shows its author, publication date and time,
    language, content as plain text, visibility, and a **View on Mastodon** link
    to the original post.
@@ -108,27 +110,22 @@ appropriate HTTP status code instead of a stack trace.
 | Task | Command | Output |
 |---|---|---|
 | Unit tests | `sbt test` | Results in the terminal |
-| Test coverage (JaCoCo) | `sbt jacoco` | `target/scala-2.13/jacoco/report/html/index.html` |
-| Javadoc, including private members | `sbt doc` | `target/scala-2.13/api/index.html` |
-| Clean build output | `sbt clean` | |
+| Test coverage (JaCoCo) | `sbt jacoco` | Results in the terminal and is stored in `target/scala-2.13/jacoco/report/html/index.html` |
 
 The tests never call the real Mastodon API: the HTTP client, the Mastodon client
 and the search service are replaced by Mockito mocks, so the tests need no
 network or token.
 
-The `doc/` folder contains the generated Javadoc HTML for the submission, with
+**Note:** The `doc/` folder contains the generated Javadoc HTML for the submission, with
 private methods and the tests included.
 
-**Running tests from an IDE.** sbt compiles the Twirl templates and routes,
-which the IDE does not. Run `sbt Test/compile` after changing a template or a
-class a template uses, then refresh the project. The IDE must also use the same
-JDK version as sbt, or it cannot load the classes sbt compiled.
+**Using the project with Eclipse.** you will need to run `sbt eclipse` in order to setup the environment in your Eclipse IDE. Jacoco coverage can also be run from within the IDE.
 
 ## Main architectural decisions
 
 - **MVC with a single controller.** `HomeController` only validates input, calls
-  the services and picks a view. All logic lives in the services and models,
-  and the pages are Twirl templates in `app/views`.
+  the services and picks a view. All logic lives in the services, and all data lives in the models.
+  The pages are Twirl templates in `app/views`.
 - **Mastodon is isolated behind an interface.** `MastodonClient` is the only
   place that knows where posts come from. `RestMastodonClient` implements it
   with Play's asynchronous `WSClient`, and Guice injects it through
@@ -160,9 +157,6 @@ JDK version as sbt, or it cannot load the classes sbt compiled.
 - **The cache never expires.** A page already loaded is not fetched again until
   the application restarts, so new posts appear only after a restart. The cache
   is held in memory and is lost on restart.
-- **Post details after a restart.** The details page looks for a post in the
-  pages already loaded; if it is not there (for example after a restart), only
-  the hashtag's first page is checked.
 - **Hashtag format.** Only letters `A–Z`, digits and underscores are accepted,
   so hashtags in non-Latin scripts are rejected.
 - **Sentiment.** Based on our own lists of happy and sad words, emojis and
@@ -174,6 +168,5 @@ JDK version as sbt, or it cannot load the classes sbt compiled.
   and a post with no words scores 0.
 - **Author ranking.** Authors are identified by account id. Authors with the
   same number of posts are listed alphabetically by their handle.
-- **No real-time updates.** As required for Delivery 1, pages are static until
-  the user searches again or changes page; streaming and WebSockets come in
-  Delivery 2.
+- **No real-time updates.** Pages are static until
+  the user searches again or changes page.
