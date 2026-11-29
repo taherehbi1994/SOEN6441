@@ -32,3 +32,4 @@ jacocoExcludes := Seq("router*", "views*", "controllers.Reverse*", "controllers.
 Compile / doc / sources := (Compile / unmanagedSources).value.filter(_.getName.endsWith(".java"))
 Compile / doc / javacOptions ++= Seq("-private", "-author", "-Xdoclint:none", "-encoding", "UTF-8")
 javacOptions ++= Seq("--release", "17")
+libraryDependencies += "org.apache.pekko" %% "pekko-actor-testkit-typed" % "1.0.3" % Test
