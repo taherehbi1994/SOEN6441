@@ -19,6 +19,7 @@ import models.PostPage;
  * Some of the part have been asked from Cursor
  *
  * @author Tahereh Bijani
+ * 
  */
 
 @Singleton
@@ -54,6 +55,7 @@ public class SearchService {
 	 * @param newerThanId if present, return the posts newer than this id
 	 * @return the page of posts, newest first, with its pagination cursors,
 	 *         once it is available
+	 * @author Tahereh Bijani
 	 */
 	public CompletionStage<PostPage> searchPosts(String hashtag,
 			Optional<String> olderThanId, Optional<String> newerThanId) {
@@ -76,6 +78,7 @@ public class SearchService {
 	 * @param hashtag the hashtag, without the # sign
 	 * @param id      the id of the post
 	 * @return the post, or empty if it cannot be found
+	 * @author Amr
 	 */
 	public CompletionStage<Optional<Post>> findPost(String hashtag, String id) {
 		String prefix = hashtag.toLowerCase(Locale.ROOT) + "|";
@@ -101,6 +104,7 @@ public class SearchService {
 	 * @param first   the cached first page of the same hashtag
 	 * @return true if {@code current} contains the newest post of
 	 *         {@code first}, or if the first page is empty
+	 * @author Amr
 	 */
 	private static boolean reachesTop(PostPage current, PostPage first) {
 		if (first.posts().isEmpty()) {
@@ -116,6 +120,7 @@ public class SearchService {
 	 *
 	 * @param page the page to copy
 	 * @return the same posts and older cursor, with no newer cursor
+	 * @author Amr
 	 */
 	private static PostPage withoutNewer(PostPage page) {
 		return new PostPage(page.posts(), page.olderCursor(), Optional.empty());
@@ -129,6 +134,7 @@ public class SearchService {
 	 * @param maxId   if present, fetch the posts older than this id
 	 * @param minId   if present, fetch the posts newer than this id
 	 * @return the page of posts once it is available
+	 * @author Tahereh Bijani
 	 */
 	private CompletionStage<PostPage> fetchCached(String hashtag,
 			Optional<String> maxId, Optional<String> minId) {
@@ -151,6 +157,7 @@ public class SearchService {
 	 * @param olderThanId the older-than cursor, if any
 	 * @param newerThanId the newer-than cursor, if any
 	 * @return a key unique to this hashtag and page
+	 * @author Tahereh Bijani
 	 */
 	private String cacheKey(String hashtag, Optional<String> olderThanId,
 			Optional<String> newerThanId) {
