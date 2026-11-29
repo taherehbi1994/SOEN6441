@@ -12,6 +12,8 @@ import javax.inject.Singleton;
 
 import models.Post;
 import models.PostPage;
+import java.util.List;
+
 
 /**
  * The Service layer of MAWA: the single entry point for getting posts.
@@ -165,4 +167,22 @@ public class SearchService {
 				+ olderThanId.orElse("") + "|min=" + newerThanId.orElse("");
 	}
 
+	
+	/**
+	 * Gets the newest posts of a hashtag directly from Mastodon, without the
+	 * cache, so that new posts are always found. Used by the live updates of
+	 * Delivery 2.
+	 *
+	 * @param hashtag     the hashtag, without the # sign
+	 * @param newerThanId if present, only the posts newer than this id; empty
+	 *                    for the latest posts
+	 * @return the posts, once Mastodon has answered
+	 * @author Tahereh Bijani
+	 */
+	public CompletionStage<List<Post>> fetchNewerPosts(String hashtag,
+			Optional<String> newerThanId) {
+		return mastodonClient
+				.fetchPostsByHashtag(hashtag, Optional.empty(), newerThanId)
+				.thenApply(PostPage::posts);
+	}
 }

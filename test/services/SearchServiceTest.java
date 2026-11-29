@@ -319,4 +319,25 @@ public class SearchServiceTest {
 		verify(mastodon, times(1)).fetchPostsByHashtag("java", Optional.empty(),
 				Optional.empty());
 	}
+	
+	/**
+	 * Tests that newer posts are always fetched from Mastodon, not from the
+	 * cache, so live updates can find new posts.
+	 *
+	 * @author Tahereh Bijani
+	 */
+	@Test
+	public void newerPostsAreNotCached() {
+		when(mastodon.fetchPostsByHashtag("java", Optional.empty(),
+				Optional.of("5")))
+				.thenReturn(CompletableFuture.completedFuture(javaPage));
+
+		assertEquals(javaPosts, service.fetchNewerPosts("java", Optional.of("5"))
+				.toCompletableFuture().join());
+		assertEquals(javaPosts, service.fetchNewerPosts("java", Optional.of("5"))
+				.toCompletableFuture().join());
+
+		verify(mastodon, times(2)).fetchPostsByHashtag("java",
+				Optional.empty(), Optional.of("5"));
+	}
 }
