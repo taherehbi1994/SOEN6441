@@ -185,4 +185,25 @@ public class SentimentAnalyzer {
 
 		return analyzeTimeline(contents);
 	}
+
+	/**
+	 * Evaluates the individual sentiment for each post in a list using Java
+	 * Streams, mapped by post ID.
+	 *
+	 * @param posts list of Mastodon Post objects
+	 * @return Map of post ID to its individual Sentiment
+	 * @author Maliheh Sharafi
+	 */
+	public java.util.Map<String, Sentiment> analyzePostsById(List<Post> posts) {
+		if (posts == null || posts.isEmpty()) {
+			return Collections.emptyMap();
+		}
+		return posts.stream()
+				.filter(Objects::nonNull)
+				.filter(post -> post.id() != null)
+				.collect(Collectors.toMap(
+						Post::id,
+						post -> analyzeSinglePost(post.content()),
+						(existing, replacement) -> existing));
+	}
 }

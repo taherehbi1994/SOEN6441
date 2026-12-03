@@ -1,16 +1,14 @@
 package services;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -281,5 +279,39 @@ public class SentimentAnalyzerTest {
 
 		assertEquals(Sentiment.HAPPY,
 				analyzer.analyzePosts(Arrays.asList(happy, null, happy)));
+	}
+
+	/**
+	 * Tests individual post sentiment mapping by post ID, including null/empty
+	 * inputs and duplicate IDs.
+	 *
+	 * @author Maliheh Sharafi
+	 */
+	@Test
+	public void testAnalyzePostsById() {
+		assertTrue(analyzer.analyzePostsById(null).isEmpty());
+		assertTrue(analyzer.analyzePostsById(Collections.emptyList()).isEmpty());
+
+		Account author = new Account("1", "user", "user", "User", false, false);
+		Post happy = new Post("101", author, Instant.now(), "en",
+				"Great awesome day!", "https://mastodon.social/@user/101",
+				"public");
+		Post sad = new Post("102", author, Instant.now(), "en",
+				"Terrible awful bug", "https://mastodon.social/@user/102",
+				"public");
+		Post neutral = new Post("103", author, Instant.now(), "en",
+				"Deploying Java service", "https://mastodon.social/@user/103",
+				"public");
+		Post duplicateId = new Post("101", author, Instant.now(), "en",
+				"Terrible bug", "https://mastodon.social/@user/101",
+				"public");
+
+		java.util.Map<String, Sentiment> result = analyzer.analyzePostsById(
+				java.util.Arrays.asList(happy, sad, neutral, duplicateId, null));
+
+		assertEquals(3, result.size());
+		assertEquals(Sentiment.HAPPY, result.get("101"));
+		assertEquals(Sentiment.SAD, result.get("102"));
+		assertEquals(Sentiment.NEUTRAL, result.get("103"));
 	}
 }

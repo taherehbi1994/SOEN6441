@@ -4,8 +4,7 @@
  * @author Maliheh Sharafi
  * @author Amr Abdalla
  *@
-@(hashtag: String, page: models.PostPage, overallSentiment: models.Sentiment, olderThanId: java.util.Optional[String], newerThanId: java.util.Optional[String])
-
+@(hashtag: String, page: models.PostPage, overallSentiment: models.Sentiment, postSentiments: java.util.Map[String, models.Sentiment], olderThanId: java.util.Optional[String], newerThanId: java.util.Optional[String])
 @formatDate(instant: java.time.Instant) = @{
     java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm")
         .withZone(java.time.ZoneId.systemDefault())
@@ -37,7 +36,7 @@
             </div>
 
 			@if(!page.posts.isEmpty) {
-			    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0;">	
+			    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0;">
 							        <div class="readability-pill"
 			             title="Average readability of the posts on this page"
 			             style="display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 9999px; background-color: #6366f115; border: 1.5px solid #6366f1; color: #4f46e5; font-weight: 600;">
@@ -68,6 +67,15 @@
                             <div class="post-author">@post.author.displayName</div>
                             <div class="post-acct">@("@" + post.author.acct)</div>
                         </div>
+                        @defining(postSentiments.getOrDefault(post.id, models.Sentiment.NEUTRAL)) { postSentiment =>
+                        <span class="sentiment-pill @postSentiment.getCssClass"
+                              title="Post sentiment: @postSentiment.getLabel"
+                              style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; background-color: @postSentiment.getColor()15; border: 1px solid @postSentiment.getColor(); color: @postSentiment.getColor(); font-size: 0.8rem; font-weight: 600;">
+                                <span>@postSentiment.getEmoji</span>
+                                <span>@postSentiment.getLabel</span>
+                                <span style="font-family: monospace; font-weight: bold;">@postSentiment.getEmoticon</span>
+                            </span>
+                        }
                     </header>
 
                     <p class="post-text">@post.content</p>

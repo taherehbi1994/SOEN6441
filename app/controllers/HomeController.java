@@ -171,8 +171,10 @@ public class HomeController extends Controller {
 		}
 
 		Sentiment sentiment = sentimentAnalyzer.analyzePosts(page.posts());
-		return ok(views.html.results.render(tag, page, sentiment, olderThanId,
-				newerThanId));
+		java.util.Map<String, Sentiment> postSentiments = sentimentAnalyzer
+				.analyzePostsById(page.posts());
+		return ok(views.html.results.render(tag, page, sentiment,
+				postSentiments, olderThanId, newerThanId));
 	}
 
 	/**

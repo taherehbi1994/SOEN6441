@@ -96,12 +96,15 @@ public class HomeControllerTest extends WithApplication {
 			throws Exception {
 		Account author = new Account("1", "tester", "tester", "Test User",
 				false, false);
-		Post samplePost = new Post("12345", author, Instant.now(), "en",
-				"Exploring #java with play framework :)",
+		Post happyPost = new Post("12345", author, Instant.now(), "en",
+				"Great awesome #java framework!",
 				"https://mastodon.social/@testuser/12345", "public");
+		Post sadPost = new Post("12346", author, Instant.now(), "en",
+				"Terrible bug in production :(",
+				"https://mastodon.social/@testuser/12346", "public");
 
-		PostPage postPage = new PostPage(List.of(samplePost), Optional.empty(),
-				Optional.empty());
+		PostPage postPage = new PostPage(List.of(happyPost, sadPost),
+				Optional.empty(), Optional.empty());
 
 		when(mockSearchService.searchPosts(eq("java"), any(), any()))
 				.thenReturn(CompletableFuture.completedFuture(postPage));
@@ -112,8 +115,9 @@ public class HomeControllerTest extends WithApplication {
 		assertEquals(Http.Status.OK, result.status());
 		String body = Helpers.contentAsString(result);
 		assertTrue(body.contains("java"));
-		assertTrue(body.contains("sentiment-pill") || body.contains(":-|")
-				|| body.contains(":-)") || body.contains(":-("));
+		assertEquals(3, count(body, "sentiment-pill"));
+		assertTrue(body.contains("Post sentiment: Happy"));
+		assertTrue(body.contains("Post sentiment: Sad"));
 	}
 
 	/**
