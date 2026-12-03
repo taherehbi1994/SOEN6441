@@ -677,3 +677,54 @@ main.container {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Live feed (Delivery 2)
+   ========================================================================== */
+
+.live-feed[hidden],
+.feed-empty[hidden],
+.search-error[hidden] {
+  display: none;
+}
+
+.search-error {
+  margin-top: 1rem;
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.live-feed {
+  margin-top: 2.5rem;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #94a3b8;
+  vertical-align: middle;
+}
+
+.live-feed.is-live .live-dot {
+  background: #10b981;
+  animation: live-pulse 2s infinite;
+}
+
+@keyframes live-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+  70%  { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* A post that just arrived is highlighted for a few seconds. */
+.feed-list .post-card.post-new {
+  animation: post-arrive 4s ease-out;
+}
+
+@keyframes post-arrive {
+  from { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  to   { border-color: var(--border-color); box-shadow: var(--shadow-sm); }
+}

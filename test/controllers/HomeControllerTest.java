@@ -17,15 +17,27 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 
+import org.apache.pekko.actor.ActorSystem;
+import org.apache.pekko.stream.Materializer;
+import org.apache.pekko.stream.javadsl.Flow;
+import org.apache.pekko.stream.javadsl.Sink;
+import org.apache.pekko.stream.javadsl.Source;
 import org.junit.Before;
 import org.junit.Test;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
+import actors.UserActor;
 import models.Account;
 import models.Post;
 import models.PostPage;
 import play.Application;
 import play.inject.guice.GuiceApplicationBuilder;
+import play.http.websocket.Message;
+import play.libs.F;
+import play.libs.Json;
 import play.mvc.Http;
 import play.mvc.Result;
 import play.test.Helpers;
@@ -67,7 +79,9 @@ public class HomeControllerTest extends WithApplication {
 		mockSearchService = mock(SearchService.class);
 		SentimentAnalyzer sentimentAnalyzer = new SentimentAnalyzer();
 		controller = new HomeController(mockSearchService, sentimentAnalyzer,
-				new services.AuthorAnalyzer());
+				new services.AuthorAnalyzer(),
+				app.injector().instanceOf(ActorSystem.class),
+				app.injector().instanceOf(Materializer.class));
 	}
 
 	/**
@@ -547,5 +561,65 @@ public class HomeControllerTest extends WithApplication {
 		assertEquals(Http.Status.BAD_GATEWAY, result.status());
 		assertTrue(Helpers.contentAsString(result)
 				.contains("Unable to retrieve posts from Mastodon"));
+	}
+
+	/**
+	 * Tests that a message from the browser is turned into a search for its
+	 * hashtag.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void testToCommand_ReadsHashtag() {
+		assertEquals(new UserActor.Search("java"),
+				HomeController.toCommand(Json.parse("{\"hashtag\":\"java\"}")));
+	}
+
+	/**
+	 * Tests that a message without a hashtag becomes an empty search, which
+	 * the user actor then rejects with an error message.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void testToCommand_MissingHashtagBecomesEmpty() {
+		assertEquals(new UserActor.Search(""),
+				HomeController.toCommand(Json.parse("{}")));
+	}
+
+	/**
+	 * Tests the live-updates WebSocket from end to end: a search sent by the
+	 * browser reaches a new UserActor, and the latest posts come back as JSON.
+	 * Mastodon is replaced by the mocked SearchService.
+	 *
+	 * @throws Exception if the answer does not arrive in time
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void testWebSocket_SearchSendsLatestPosts() throws Exception {
+		Post post = new Post("42",
+				new Account("1", "tester", "tester", "Test User", false, false),
+				Instant.parse("2026-12-03T07:00:00Z"), "en", "Live #java post",
+				"https://mastodon.social/@tester/42", "public");
+		when(mockSearchService.fetchNewerPosts(eq("java"), any()))
+				.thenReturn(CompletableFuture.completedFuture(List.of(post)));
+
+		F.Either<Result, Flow<Message, Message, ?>> handler = controller.ws()
+				.apply(new Http.RequestBuilder().uri("/ws").build())
+				.toCompletableFuture().get(5, TimeUnit.SECONDS);
+		Flow<Message, Message, ?> socket = handler.right.get();
+
+		// Send one search, then keep the socket open until the answer arrives.
+		Message answer = Source
+				.<Message>single(new Message.Text("{\"hashtag\":\"java\"}"))
+				.concat(Source.<Message>maybe()).via(socket)
+				.runWith(Sink.head(),
+						app.injector().instanceOf(Materializer.class))
+				.toCompletableFuture().get(5, TimeUnit.SECONDS);
+
+		JsonNode json = Json.parse(((Message.Text) answer).data());
+		assertEquals("posts", json.get("type").asText());
+		assertEquals("java", json.get("hashtag").asText());
+		assertEquals("42", json.get("posts").get(0).get("id").asText());
 	}
 }

@@ -33,3 +33,6 @@ Compile / doc / sources := (Compile / unmanagedSources).value.filter(_.getName.e
 Compile / doc / javacOptions ++= Seq("-private", "-author", "-Xdoclint:none", "-encoding", "UTF-8")
 javacOptions ++= Seq("--release", "17")
 libraryDependencies += "org.apache.pekko" %% "pekko-actor-testkit-typed" % "1.0.3" % Test
+
+// Dev mode (sbt run) ignores this setting in application.conf, so set it here too.
+PlayKeys.devSettings += "play.server.websocket.periodic-keep-alive-max-idle" -> "10 seconds"

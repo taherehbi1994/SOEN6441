@@ -1,6 +1,8 @@
 @*
- * Home page of MAWA.
- * @author Tahereh
+ * Home page of MAWA: the search box and the live feed of posts.
+ * Without JavaScript the form falls back to the static results page.
+ * @author Tahereh Bijani
+ * @author Amr Abdalla (live feed)
  *@
 @()
 
@@ -9,7 +11,7 @@
         	<h1>Pick a hashtag and see what's being said..</h1>
         		<p class="intro-text">Type a hashtag to see recent public posts and how people feel about it.</p>
 
-        	<form class="search" action="/hashtag" method="get" role="search">
+        	<form class="search" id="search-form" action="/hashtag" method="get" role="search">
             <label class="search-field">
                 <span class="search-hash" aria-hidden="true">#</span>
                 <input type="text" name="hashtag" placeholder="java"
@@ -18,5 +20,16 @@
             </label>
             	<button type="submit">Search</button>
         	</form>
+        	<p class="search-error" id="search-error" role="alert" hidden></p>
+    </section>
+
+    <section class="feed live-feed" id="live-feed" data-ws-path="@routes.HomeController.ws()" hidden>
+        <h2 class="feed-title">Posts tagged <span class="feed-tag" id="live-tag"></span></h2>
+        <p class="feed-count">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="live-status">Connecting…</span>
+        </p>
+        <div class="feed-empty" id="live-empty" hidden></div>
+        <ol class="feed-list" id="live-list" aria-live="polite"></ol>
     </section>
 }

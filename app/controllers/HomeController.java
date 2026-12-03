@@ -7,13 +7,24 @@ import java.util.function.BiFunction;
 
 import javax.inject.Inject;
 
+import org.apache.pekko.actor.ActorSystem;
+import org.apache.pekko.actor.typed.javadsl.Adapter;
+import org.apache.pekko.stream.Materializer;
+import org.apache.pekko.stream.javadsl.Flow;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+import actors.UserActor;
 import models.PostPage;
 import models.Readability;
 import models.Sentiment;
+import play.libs.streams.ActorFlow;
 import play.mvc.Controller;
 import play.mvc.Http;
 import play.mvc.Result;
+import play.mvc.WebSocket;
 import services.AuthorAnalyzer;
+import services.HashtagValidator;
 import services.MastodonApiException;
 import services.SearchService;
 import services.SentimentAnalyzer;
@@ -36,27 +47,74 @@ public class HomeController extends Controller {
 	/** Ranks the authors of a page of posts. */
 	private final AuthorAnalyzer authorAnalyzer;
 
+	/** Classic actor system, used to create one UserActor per WebSocket. */
+	private final ActorSystem actorSystem;
+
+	/** Runs the streams behind the WebSocket connections. */
+	private final Materializer materializer;
+
 	/**
 	 * Creates the controller. Play injects the services.
 	 *
 	 * @param searchService     service that fetches and caches posts
 	 * @param sentimentAnalyzer service for sentiment analysis
 	 * @param authorAnalyzer    service for author analysis
+	 * @param actorSystem       the application's (classic) actor system
+	 * @param materializer      runs the WebSocket streams
 	 * @author Tahereh Bijani
 	 * @author Amr Abdalla
 	 * @author Maliheh Sharafi
 	 */
 	@Inject
 	public HomeController(SearchService searchService,
-			SentimentAnalyzer sentimentAnalyzer,
-			AuthorAnalyzer authorAnalyzer) {
+			SentimentAnalyzer sentimentAnalyzer, AuthorAnalyzer authorAnalyzer,
+			ActorSystem actorSystem, Materializer materializer) {
 		this.searchService = searchService;
 		this.sentimentAnalyzer = sentimentAnalyzer;
 		this.authorAnalyzer = authorAnalyzer;
+		this.actorSystem = actorSystem;
+		this.materializer = materializer;
 	}
 
 	public Result index() {
 		return ok(views.html.index.render());
+	}
+
+	/**
+	 * Opens the live-updates WebSocket. Each connection gets its own
+	 * {@link UserActor}: the JSON messages from the browser are turned into
+	 * {@link UserActor.Search} commands and sent to it, and whatever the actor
+	 * sends to its {@code out} reference goes back to the browser. When the
+	 * connection closes, the actor (and its fetchers) are stopped.
+	 * <p>
+	 * Play's {@link ActorFlow} creates classic actors, so the typed
+	 * {@link UserActor} is wrapped with {@link Adapter#props} and the classic
+	 * {@code out} reference is turned into a typed one with
+	 * {@link Adapter#toTyped}.
+	 *
+	 * @return the WebSocket handler
+	 * @author Amr Abdalla
+	 */
+	public WebSocket ws() {
+		return WebSocket.Json.accept(request -> Flow.<JsonNode>create()
+				.map(HomeController::toCommand)
+				.via(ActorFlow.<UserActor.Command, JsonNode>actorRef(
+						out -> Adapter.props(() -> UserActor
+								.create(searchService, Adapter.toTyped(out))),
+						actorSystem, materializer)));
+	}
+
+	/**
+	 * Turns a message from the browser, such as {@code {"hashtag":"java"}},
+	 * into a {@link UserActor.Search}. A missing hashtag becomes an empty one,
+	 * which the user actor rejects with an error message.
+	 *
+	 * @param json the message from the browser
+	 * @return the command for the user actor
+	 * @author Amr Abdalla
+	 */
+	static UserActor.Command toCommand(JsonNode json) {
+		return new UserActor.Search(json.path("hashtag").asText());
 	}
 
 	/**
@@ -108,7 +166,7 @@ public class HomeController extends Controller {
 	 * @author Tahereh Bijani
 	 */
 	public CompletionStage<Result> postDetails(String hashtag, String id) {
-		String tag = sanitizeHashtag(hashtag);
+		String tag = HashtagValidator.sanitize(hashtag);
 		return searchService.findPost(tag, id)
 				.thenApply(
 						found -> found
@@ -139,7 +197,7 @@ public class HomeController extends Controller {
 			BiFunction<String, PostPage, Result> render) {
 		return validateHashtag(hashtag).map(CompletableFuture::completedFuture)
 				.orElseGet(() -> {
-					String tag = sanitizeHashtag(hashtag);
+					String tag = HashtagValidator.sanitize(hashtag);
 					return searchService
 							.searchPosts(tag, olderThanId, newerThanId)
 							.thenApply(page -> render.apply(tag, page))
@@ -213,24 +271,11 @@ public class HomeController extends Controller {
 					badRequest(views.html.error.render(Http.Status.BAD_REQUEST,
 							"Hashtag query cannot be empty.")));
 		}
-		String clean = sanitizeHashtag(hashtag);
-		if (!clean.matches("^[a-zA-Z0-9_]+$")) {
+		if (!HashtagValidator.isValid(HashtagValidator.sanitize(hashtag))) {
 			return Optional.of(badRequest(views.html.error.render(
 					Http.Status.BAD_REQUEST,
 					"Invalid hashtag format. Only alphanumeric characters allowed.")));
 		}
 		return Optional.empty();
-	}
-
-	/**
-	 * Strips leading/trailing whitespace and optional '#' symbol.
-	 *
-	 * @param hashtag raw hashtag input
-	 * @return clean hashtag string
-	 * @author Maliheh Sharafi
-	 */
-	private String sanitizeHashtag(String hashtag) {
-		String trimmed = hashtag.trim();
-		return trimmed.startsWith("#") ? trimmed.substring(1) : trimmed;
 	}
 }
