@@ -1,13 +1,11 @@
 # MAWA: Mastodon Analysis Web App
 
 A Play Framework (Java) web application that analyzes public Mastodon posts for
-an input hashtag. It shows the posts of a hashtag **live**: the 10 latest posts
-appear as soon as you search, and new posts are pushed to the page as they are
-published, over a WebSocket, by Pekko actors. For the posts of a search it shows
-their average readability, the overall and per-post sentiment, and the
-contribution of each author.
+an input hashtag. It shows the posts of a hashtag live, with new posts being pushed 
+to the page as they are published over a WebSocket. Each post in the search shows
+its readability, sentiment analysis, and the contribution of each author.
 
-This application is made for SOEN 6441, Delivery 1 and Delivery 2.
+This application is made for SOEN 6441.
 
 **Delivery 1**
 
@@ -27,14 +25,14 @@ Author analysis (authors with the most posts) | Amr Abdalla |
 
 Feature | Team member |
 ---|---|
-Live updates from Mastodon: `HashtagFetcherActor` (10 latest posts, then new posts, without duplicates) | Tahereh Bijani |
-Live search over a WebSocket: `UserActor` (one per connection), `/ws` endpoint, live page | Amr Abdalla |
-Supervision: `SupervisorActor` and its restart strategy | Maliheh Sharafi |
-Supervision of the fetchers in `UserActor` (death watch, error shown to the user) | Amr Abdalla |
+Live updates from Mastodon: `HashtagFetcherActor` | Tahereh Bijani |
+Actor for readability: `ReadabilityActor` | Tahereh Bijani |
+The `SupervisorActor` and its restart strategy | Maliheh Sharafi |
+Actor for sentiment analysis: `SentimentActor` | Maliheh Sharafi |
 Per-post sentiment | Maliheh Sharafi |
-Individual actor: `ReadabilityActor` | Tahereh Bijani |
-Individual actor: `SentimentActor` | Maliheh Sharafi |
-Individual actor: `AuthorAnalyzerActor`, live author ranking page | Amr Abdalla |
+Live search over a WebSocket: `UserActor`, `/ws` endpoint | Amr Abdalla |
+Supervision of the fetchers in `UserActor` (death watch, with error shown to the user) | Amr Abdalla |
+Actor for author analysis: `AuthorAnalyzerActor`, with a WebSocket for live author ranking | Amr Abdalla |
 
 The architecture diagram is in [ARCHITECTURE.md](ARCHITECTURE.md), and the
 design document is in [DESIGN.md](DESIGN.md).
