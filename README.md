@@ -123,21 +123,10 @@ authentication failed. Please verify access token."
    ranking is also live: it is updated as new posts arrive.
 6. **Post readability.** The **Readability** button on a post opens its details
    page, with that post's Flesch Reading Ease and Flesch-Kincaid Grade Level.
-7. **Another search.** Search another hashtag at any time: the page switches to
-   it. The address of the page (for example `/?hashtag=java`) can be refreshed,
-   bookmarked or shared to restart that search.
+7. **More results.** Use **Next → for** older posts and **← Previous** to go back to newer ones.
 
-If something goes wrong, MAWA shows a message instead of a stack trace:
-an invalid hashtag is rejected with a message under the search box; if the
-connection to the server is lost, the page says so and reconnects by itself;
-if Mastodon cannot be reached, the server retries several times (see
-[DESIGN.md](DESIGN.md), supervision) and then the page shows **Live updates
-stopped** and an error.
-
-**The Delivery 1 pages** are still available: `/hashtag?hashtag=java` shows a
-static page of 40 results with **Next →** / **← Previous** pagination, and its
-own author analysis page. The home page falls back to them when JavaScript is
-disabled.
+If something goes wrong (empty or invalid hashtag, no posts, Mastodon unavailable, an HTTP error, a rejected token),
+MAWA shows a message and an appropriate HTTP status code instead of a stack trace.
 
 ## Run the tests
 
@@ -160,10 +149,7 @@ private methods and the tests included.
 
 **Using the project with Eclipse.** You will need to run `sbt eclipse` in order
 to set up the environment in your Eclipse IDE, and to run it again whenever the
-dependencies in `build.sbt` change (for example, Delivery 2 added the Pekko
-TestKit). Eclipse and sbt compile into the same folders, so turn off Eclipse's
-**Build Automatically** while using sbt. JaCoCo coverage can also be run from
-within the IDE.
+dependencies in `build.sbt` change.
 
 ## Main architectural decisions
 
@@ -175,7 +161,7 @@ within the IDE.
 - **Mastodon is isolated behind an interface.** `MastodonClient` is the only
   place that knows where posts come from. `RestMastodonClient` implements it
   with Play's asynchronous `WSClient`, and Guice injects it through
-  `@ImplementedBy`. No Mastodon wrapper library is used.
+  `@ImplementedBy`.
 - **A source-independent domain model.** `Post`, `Account` and `PostPage` are
   immutable records that do not depend on the REST API. The live updates use the
   same `Post`s, and the analysis code is the same as in Delivery 1.
@@ -189,43 +175,28 @@ within the IDE.
   `SentimentActor` and `AuthorAnalyzerActor` each do one analysis. The analysis
   actors reuse the Delivery 1 analyses (`Readability`, `SentimentAnalyzer`,
   `AuthorAnalyzer`), so the operations are the same as in Delivery 1.
-- **Let it crash, with supervision.** The fetcher does not handle Mastodon
+- **Supervisor actor handles crashes.** The fetcher does not handle Mastodon
   errors: it fails, and it is restarted with an exponential backoff (the
   strategy of `SupervisorActor`), at most five times. The `UserActor` watches it
   and tells the user when live updates stop.
 - **Asynchronous, non-blocking actions.** Every action that uses Mastodon
-  returns a `CompletionStage<Result>`. No actor ever waits: Mastodon answers come
-  back to the fetcher with `pipeToSelf`, and analysis results come back to the
-  `UserActor` with the ask pattern.
-- **Caching in the service layer (Delivery 1 pages).** `SearchService` caches
-  each page under its hashtag (case-insensitive) and pagination cursors, so a
-  hashtag page is requested from Mastodon only once. Live updates do not use
-  this cache, so new posts are always found.
+  returns a `CompletionStage<Result>`. Nothing blocks actors.
 - **Pagination with Mastodon's cursors.** Each request asks for at most 40 posts
   (`limit=40`). The older and newer cursors come from Mastodon's `Link` header
-  and are sent back as `max_id` and `min_id`. The live updates use `min_id` to
-  ask only for posts newer than the newest one already seen.
-- **Keeping connections healthy.** Play pings quiet WebSockets every 10 seconds
-  so they are not closed as idle (`application.conf`, and `build.sbt` for
-  `sbt run`), and requests to Mastodon time out after 5 to 10 seconds so that
-  failures are detected quickly.
+  and are sent back as `max_id` and `min_id`.
 
 ## Assumptions and limitations
 
 - **Live updates poll Mastodon.** The fetcher asks the Mastodon REST API for
-  new posts every 10 seconds; Mastodon's streaming API is not used (it is out of
-  the scope of the project). New posts therefore appear up to 10 seconds after
-  they are published.
+  new posts every 10 seconds; Mastodon's streaming API is not used.
+  This makes new posts appear up to 10 seconds after they are published.
 - **Analyses cover the posts of the search.** On the live pages, readability,
   sentiment and the author ranking are computed for all the posts received since
-  the search started. On the Delivery 1 pages they cover the up-to-40 posts of
-  the page being viewed.
+  the search started.
 - **Each page has its own connection.** The live posts page and the live author
   ranking page each open their own WebSocket, so each has its own `UserActor`
-  and its own posts: the ranking page starts from the 10 latest posts, not from
-  the posts already collected on the posts page. The search history is kept per
-  connection and is lost when the page is closed or refreshed (it is written to
-  the log when the `UserActor` stops).
+  and its own posts. The search history is kept per connection and is lost
+  when the page is closed or refreshed.
 - **Live updates stop after repeated failures.** If Mastodon cannot be reached
   for the five restarts of the fetcher (about half a minute to a minute), live
   updates stop and the user has to search again. If more than 10 posts were
@@ -235,8 +206,6 @@ within the IDE.
 - **Post readability of new posts.** The **Readability** page finds posts
   through the Delivery 1 cache, so a post published after the hashtag was first
   loaded may not be found ("Post not found").
-- **The Delivery 1 cache never expires.** A page already loaded is not fetched
-  again until the application restarts. The cache is held in memory.
 - **Hashtag format.** Only letters `A–Z`, digits and underscores are accepted,
   so hashtags in non-Latin scripts are rejected.
 - **Sentiment.** Based on our own lists of happy and sad words, emojis and
