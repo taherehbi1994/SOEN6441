@@ -1,0 +1,25 @@
+@*
+ * Live author ranking for a hashtag (Delivery 2). The page opens its own
+ * WebSocket and shows the ranking computed by the AuthorAnalyzerActor for the
+ * posts of the search, updated as new posts arrive (see main.js).
+ *
+ * @author Amr Abdalla
+ *@
+@(hashtag: String)
+
+@main("Top authors for #" + hashtag + " - MAWA") {
+    <section class="feed live-feed" id="live-authors-page"
+             data-ws-path="@routes.HomeController.ws()" data-hashtag="@hashtag">
+        <a class="feed-back" href="/?hashtag=@hashtag">&larr; Back to the live posts of #@hashtag</a>
+
+        <h1 class="feed-title">Top authors for <span class="feed-tag">#@hashtag</span></h1>
+        <p class="feed-count">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="live-status">Connecting…</span>
+        </p>
+        <p class="search-error" id="search-error" role="alert" hidden></p>
+
+        <div class="feed-empty" id="live-empty" hidden>No posts for #@hashtag yet. The ranking will appear as soon as posts are published.</div>
+        <ul class="author-list" id="live-authors-list" aria-live="polite"></ul>
+    </section>
+}

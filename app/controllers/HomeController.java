@@ -100,8 +100,25 @@ public class HomeController extends Controller {
 				.map(HomeController::toCommand)
 				.via(ActorFlow.<UserActor.Command, JsonNode>actorRef(
 						out -> Adapter.props(() -> UserActor
-								.create(searchService, Adapter.toTyped(out))),
+								.create(searchService, sentimentAnalyzer,
+										authorAnalyzer, Adapter.toTyped(out))),
 						actorSystem, materializer)));
+	}
+
+	/**
+	 * Shows the live author ranking page for a hashtag. The page opens its own
+	 * WebSocket (see {@link #ws()}), so it gets its own {@link UserActor},
+	 * whose {@link actors.AuthorAnalyzerActor} ranks the authors of the posts
+	 * of the search as they arrive.
+	 *
+	 * @param hashtag raw hashtag input
+	 * @return 200 OK with the page, or 400 BAD REQUEST if the hashtag is empty
+	 *         or invalid
+	 * @author Amr Abdalla
+	 */
+	public Result liveAuthors(String hashtag) {
+		return validateHashtag(hashtag).orElseGet(() -> ok(views.html.liveAuthors
+				.render(HashtagValidator.sanitize(hashtag))));
 	}
 
 	/**

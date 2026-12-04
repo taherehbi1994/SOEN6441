@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
@@ -15,6 +17,7 @@ import java.util.stream.IntStream;
 
 import org.apache.pekko.actor.testkit.typed.javadsl.TestKitJunitResource;
 import org.apache.pekko.actor.testkit.typed.javadsl.TestProbe;
+import org.apache.pekko.actor.typed.ActorRef;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -156,20 +159,41 @@ public class HashtagFetcherActorTest {
 	}
 
 	/**
-	 * Tests that the actor keeps working after Mastodon fails: the next
-	 * check tries again.
+	 * Tests that the actor fails when Mastodon fails ("let it crash"): without
+	 * a supervisor, a failing typed actor is stopped.
 	 *
+	 * @author Amr Abdalla
 	 */
 	@Test
-	public void keepsWorkingAfterAnError() {
+	public void failsWhenMastodonFails() {
+		when(searchService.fetchNewerPosts("java", Optional.empty()))
+				.thenReturn(CompletableFuture
+						.failedFuture(new RuntimeException("Mastodon down")));
+
+		ActorRef<HashtagFetcherActor.Command> fetcher = testKit
+				.spawn(HashtagFetcherActor.create(searchService, "java",
+						probe.getRef(), NO_TICK));
+
+		probe.expectTerminated(fetcher);
+	}
+
+	/**
+	 * Tests that the actor keeps working after Mastodon fails when it is
+	 * supervised like in the application: it is restarted and tries again.
+	 *
+	 * @author Tahereh Bijani
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void restartsAfterAnErrorWhenSupervised() {
 		when(searchService.fetchNewerPosts("java", Optional.empty()))
 				.thenReturn(CompletableFuture
 						.failedFuture(new RuntimeException("Mastodon down")))
 				.thenReturn(CompletableFuture
 						.completedFuture(List.of(post("1"))));
 
-		testKit.spawn(HashtagFetcherActor.create(searchService, "java",
-				probe.getRef(), FAST_TICK));
+		testKit.spawn(SupervisorActor.superviseChild(HashtagFetcherActor
+				.create(searchService, "java", probe.getRef(), FAST_TICK)));
 
 		assertEquals(List.of("1"), ids(probe.receiveMessage()));
 	}
@@ -205,5 +229,23 @@ public class HashtagFetcherActorTest {
 				probe.getRef()));
 
 		assertEquals(List.of("1"), ids(probe.receiveMessage()));
+	}
+
+	/**
+	 * Tests that a timer tick does not start a new request while the previous
+	 * one is still running, so requests to Mastodon never overlap.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void doesNotFetchAgainWhileARequestIsRunning() {
+		when(searchService.fetchNewerPosts("java", Optional.empty()))
+				.thenReturn(new CompletableFuture<>()); // never answers
+
+		testKit.spawn(HashtagFetcherActor.create(searchService, "java",
+				probe.getRef(), FAST_TICK));
+
+		probe.expectNoMessage(Duration.ofMillis(500)); // several ticks pass
+		verify(searchService, times(1)).fetchNewerPosts(anyString(), any());
 	}
 }
