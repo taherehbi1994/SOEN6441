@@ -626,4 +626,32 @@ public class HomeControllerTest extends WithApplication {
 		assertEquals("java", json.get("hashtag").asText());
 		assertEquals("42", json.get("posts").get(0).get("id").asText());
 	}
+
+	/**
+	 * Tests that the live authors page is shown for a valid hashtag, with the
+	 * cleaned hashtag for its WebSocket search.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void testLiveAuthors_ValidHashtag_ShowsPage() {
+		Result result = controller.liveAuthors(" #java ");
+
+		assertEquals(OK, result.status());
+		String body = Helpers.contentAsString(result);
+		assertTrue(body.contains("data-hashtag=\"java\""));
+		assertTrue(body.contains("Top authors for"));
+	}
+
+	/**
+	 * Tests that the live authors page rejects an invalid hashtag with 400 Bad
+	 * Request.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void testLiveAuthors_InvalidHashtag_ReturnsBadRequest() {
+		assertEquals(Http.Status.BAD_REQUEST,
+				controller.liveAuthors("bad tag!").status());
+	}
 }

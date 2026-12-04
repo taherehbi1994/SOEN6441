@@ -6,7 +6,7 @@
 
 @main("Post details - MAWA") {
     <section class="feed">
-		<a class="feed-back" href="@routes.HomeController.fetchHashtagTimeline(hashtag, java.util.Optional.empty[String](), java.util.Optional.empty[String]())">&larr; Back to #@hashtag</a>
+		<a class="feed-back" href="@{"/?hashtag=" + java.net.URLEncoder.encode(hashtag, java.nio.charset.StandardCharsets.UTF_8)}">&larr; Back to the live posts of #@hashtag</a>
         
 		<article class="post-card post-detail">
             <header class="post-head">

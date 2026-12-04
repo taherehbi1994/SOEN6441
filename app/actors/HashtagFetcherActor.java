@@ -27,6 +27,11 @@ import services.SearchService;
  * The actor stops following the hashtag when it is stopped (for example when
  * the user searches another hashtag); its timer is then cancelled
  * automatically.
+ * <p>
+ * The actor does not handle Mastodon errors itself ("let it crash"): when a
+ * request fails, it fails too, and its supervisor decides what happens (the
+ * {@link UserActor} spawns it with the restart strategy of
+ * {@link SupervisorActor#superviseChild}).
  *
  * @author Tahereh Bijani
  */
@@ -232,16 +237,16 @@ public final class HashtagFetcherActor
 	}
 
 	/**
-	 * The request failed (for example Mastodon is down): the error is logged
-	 * and the next tick simply tries again.
+	 * The request failed (for example Mastodon is down or the token is
+	 * wrong): the actor fails with an exception, so that its supervisor can
+	 * handle the failure, for example by restarting it.
 	 *
 	 * @param message the failure
-	 * @return the same behavior
+	 * @return never returns normally
+	 * @throws IllegalStateException always, with the failure as its cause
 	 */
 	private Behavior<Command> onFetchFailed(FetchFailed message) {
-		fetching = false;
-		getContext().getLog().warn("Could not fetch posts for #{}: {}",
-				hashtag, message.error().getMessage());
-		return this;
+		throw new IllegalStateException(
+				"Could not fetch posts for #" + hashtag, message.error());
 	}
 }

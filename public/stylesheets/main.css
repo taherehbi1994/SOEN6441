@@ -728,3 +728,61 @@ main.container {
   from { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
   to   { border-color: var(--border-color); box-shadow: var(--shadow-sm); }
 }
+
+/* Live analysis (Delivery 2): readability and sentiment */
+
+.live-analysis[hidden],
+.live-pill[hidden],
+.post-sentiment[hidden] {
+  display: none;
+}
+
+.live-analysis {
+  margin-bottom: 1.5rem;
+}
+
+.live-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1.5px solid #6366f1;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.live-readability {
+  background-color: #6366f115;
+  color: #4f46e5;
+}
+
+.sentiment-label {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.sentiment-emoticon {
+  font-family: monospace;
+  font-weight: bold;
+}
+
+.post-sentiment {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+

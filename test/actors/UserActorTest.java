@@ -1,10 +1,12 @@
 package actors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -13,7 +15,11 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 import org.apache.pekko.actor.testkit.typed.javadsl.TestKitJunitResource;
 import org.apache.pekko.actor.testkit.typed.javadsl.TestProbe;
@@ -26,6 +32,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import models.Account;
 import models.Post;
+import play.libs.Json;
 import services.SearchService;
 
 /**
@@ -44,6 +51,16 @@ public class UserActorTest {
 
 	/** How long to wait to be sure that nothing is sent. */
 	private static final Duration QUIET = Duration.ofMillis(300);
+
+	/**
+	 * How long to wait for a supervised fetcher to give up: five restarts with
+	 * backoff take about seven seconds.
+	 */
+	private static final Duration GIVE_UP = Duration.ofSeconds(20);
+
+	/** Types of the analysis messages that follow an update with posts. */
+	private static final Set<String> ANALYSES = Set.of("readability",
+			"sentiment", "authors");
 
 	/** Fake service, so Mastodon is never called. */
 	private SearchService searchService;
@@ -80,6 +97,33 @@ public class UserActorTest {
 	}
 
 	/**
+	 * Builds a post written by the given author.
+	 *
+	 * @param id     the post id
+	 * @param author the author
+	 * @return the post
+	 */
+	private static Post postBy(String id, Account author) {
+		return new Post(id, author, null, "en", "Happy to share post " + id,
+				"https://mastodon.social/@" + author.acct() + "/" + id,
+				"public");
+	}
+
+	/**
+	 * Receives the next message that is not an analysis result (analysis
+	 * results follow every update with posts, in no fixed order).
+	 *
+	 * @return the message
+	 */
+	private JsonNode nextNonAnalysis() {
+		JsonNode json = browser.receiveMessage();
+		while (ANALYSES.contains(json.get("type").asText())) {
+			json = browser.receiveMessage();
+		}
+		return json;
+	}
+
+	/**
 	 * Makes the mock return the given posts for a hashtag.
 	 *
 	 * @param hashtag the hashtag
@@ -107,7 +151,7 @@ public class UserActorTest {
 	 * @return the message
 	 */
 	private JsonNode expectPosts(String hashtag) {
-		JsonNode json = browser.receiveMessage();
+		JsonNode json = nextNonAnalysis();
 		assertEquals("posts", json.get("type").asText());
 		assertEquals(hashtag, json.get("hashtag").asText());
 		return json;
@@ -117,7 +161,7 @@ public class UserActorTest {
 	 * Receives the next message and checks that it is an error.
 	 */
 	private void expectError() {
-		JsonNode json = browser.receiveMessage();
+		JsonNode json = nextNonAnalysis();
 		assertEquals("error", json.get("type").asText());
 		assertTrue(json.get("message").asText().contains("Invalid hashtag"));
 	}
@@ -288,5 +332,108 @@ public class UserActorTest {
 
 		assertEquals("posts", json.get("type").asText());
 		assertTrue(json.get("posts").get(0).get("createdAt").isNull());
+	}
+
+	/**
+	 * Tests that, after posts arrive, the three analyses of the posts of the
+	 * search are sent to the browser: average readability, overall and
+	 * per-post sentiment, and the author ranking with its top contributor.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void analysisOfThePostsIsSent() {
+		Account alice = new Account("10", "alice", "alice", "Alice", false,
+				false);
+		Account bob = new Account("20", "bob", "bob", "Bob", false, false);
+		givenPosts("java", postBy("1", alice), postBy("2", alice),
+				postBy("3", bob));
+
+		spawnUser().tell(new UserActor.Search("java"));
+		expectPosts("java");
+		Map<String, JsonNode> analyses = browser.receiveSeveralMessages(3).stream()
+				.collect(Collectors.toMap(json -> json.get("type").asText(),
+						json -> json));
+
+		JsonNode readability = analyses.get("readability");
+		assertEquals("java", readability.get("hashtag").asText());
+		assertTrue(readability.get("readingEase").isNumber());
+		assertTrue(readability.get("gradeLevel").isNumber());
+
+		JsonNode sentiment = analyses.get("sentiment");
+		assertTrue(sentiment.get("overall").has("label"));
+		assertTrue(sentiment.get("overall").has("emoticon"));
+		assertEquals(3, sentiment.get("posts").size());
+		assertTrue(sentiment.get("posts").has("3"));
+
+		JsonNode authors = analyses.get("authors").get("authors");
+		assertEquals(2, authors.size());
+		assertEquals("alice", authors.get(0).get("acct").asText());
+		assertEquals("Alice", authors.get(0).get("displayName").asText());
+		assertEquals(2, authors.get(0).get("posts").asLong());
+		assertTrue(authors.get(0).get("top").asBoolean());
+		assertFalse(authors.get(1).get("top").asBoolean());
+	}
+
+	/**
+	 * Tests that posts already sent are not sent again (for example when a
+	 * restarted fetcher sends the latest posts once more), and that nothing
+	 * is analysed again for them.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void postsAlreadySentAreNotSentAgain() {
+		givenPosts("java", post("1", null));
+		ActorRef<UserActor.Command> user = spawnUser();
+		user.tell(new UserActor.Search("java"));
+		expectPosts("java");
+		browser.receiveSeveralMessages(3); // the analyses of the first answer
+
+		user.tell(new UserActor.WrappedNewPosts(new HashtagFetcherActor.NewPosts(
+				"java", List.of(post("1", null)))));
+
+		browser.expectNoMessage(QUIET);
+	}
+
+	/**
+	 * Tests that analysis results of an older search, or of an analysis that
+	 * did not answer in time, are not sent to the browser.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void oldOrMissingAnalysisIsNotSent() {
+		ActorRef<UserActor.Command> user = spawnUser();
+		user.tell(new UserActor.Search("java"));
+		expectPosts("java");
+
+		user.tell(new UserActor.AnalysisResult(0,
+				Optional.of(Json.newObject().put("type", "readability"))));
+		user.tell(new UserActor.AnalysisResult(1, Optional.empty()));
+
+		browser.expectNoMessage(QUIET);
+	}
+
+	/**
+	 * Tests the supervision of the fetcher: when Mastodon keeps failing, the
+	 * fetcher is restarted with backoff, and when its supervisor gives up, the
+	 * browser is told that live updates stopped.
+	 *
+	 * @author Amr Abdalla
+	 */
+	@Test
+	public void browserIsToldWhenFetcherGivesUp() {
+		when(searchService.fetchNewerPosts(eq("down"), any()))
+				.thenReturn(CompletableFuture
+						.failedFuture(new RuntimeException("Mastodon down")));
+
+		spawnUser().tell(new UserActor.Search("down"));
+
+		JsonNode json = browser.receiveMessage(GIVE_UP);
+		assertEquals("error", json.get("type").asText());
+		assertEquals(UserActor.UNAVAILABLE, json.get("message").asText());
+		assertFalse(json.get("live").asBoolean());
+		verify(searchService, atLeast(2)).fetchNewerPosts(eq("down"), any());
 	}
 }

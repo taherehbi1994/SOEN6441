@@ -8,3 +8,4 @@ GET     /post     controllers.HomeController.postDetails(hashtag: String, id: St
 GET     /authors  controllers.HomeController.authorStats(hashtag: String, max_id: java.util.Optional[String], min_id: java.util.Optional[String])
 
 GET     /ws               controllers.HomeController.ws()
+GET     /live/authors     controllers.HomeController.liveAuthors(hashtag: String)

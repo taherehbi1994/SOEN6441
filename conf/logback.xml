@@ -33,6 +33,8 @@
 
   <logger name="play" level="INFO"/>
   <logger name="application" level="DEBUG"/>
+  <!-- Our actors log at INFO (for example when a UserActor stops); the root level is WARN -->
+  <logger name="actors" level="INFO"/>
 
   <root level="WARN">
     <appender-ref ref="ASYNCFILE"/>
