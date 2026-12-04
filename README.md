@@ -110,18 +110,18 @@ If the token is missing or wrong, Mastodon rejects the request and MAWA shows
    shows **Live** and the number of posts. Each post shows its author,
    publication date and time, language, content as plain text, visibility, its
    sentiment, and a **View on Mastodon** link to the original post.
-4. **Analysis of the search.** Above the posts, updated after every new post:
+3. **Analysis of the search.** Above the posts, updated after every new post:
    - the **average readability** of the posts: Flesch Reading Ease and Grade
      Level;
    - the overall **sentiment** of the posts: happy `:-)`, sad `:-(` or neutral
      `:-|`.
-5. **Top authors.** The **Top authors, live →** link opens the author ranking of
+4. **Top authors.** The **Top authors, live →** link opens the author ranking of
    the hashtag on its own page: every author, ranked by number of posts, with
    the authors tied for the most posts marked as **Top contributor**. The
    ranking is also live: it is updated as new posts arrive.
-6. **Post readability.** The **Readability** button on a post opens its details
+5. **Post readability.** The **Readability** button on a post opens its details
    page, with that post's Flesch Reading Ease and Flesch-Kincaid Grade Level.
-7. **More results.** Use **Next → for** older posts and **← Previous** to go back to newer ones.
+6. **Older posts.** The **Older posts →** link under the list opens the posts published before the oldest one shown, 40 per page; from there, **Next →** goes to older posts and **← Previous** to newer ones.
 
 If something goes wrong (empty or invalid hashtag, no posts, Mastodon unavailable, an HTTP error, a rejected token),
 MAWA shows a message and an appropriate HTTP status code instead of a stack trace.
@@ -208,5 +208,3 @@ dependencies in `build.sbt` change.
   and a post with no words scores 0.
 - **Author ranking.** Authors are identified by account id. Authors with the
   same number of posts are listed alphabetically by their handle.
-- **No real-time updates.** Pages are static until
-  the user searches again or changes page.
