@@ -126,7 +126,11 @@ authentication failed. Please verify access token."
    ranking is also live: it is updated as new posts arrive.
 5. **Post readability.** The **Readability** button on a post opens its details
    page, with that post's Flesch Reading Ease and Flesch-Kincaid Grade Level.
-6. **Another search.** Search another hashtag at any time: the page switches to
+6. **Older posts.** The **Older posts →** link under the list opens the posts
+   published before the oldest one shown, 40 per page, on the Delivery 1 results
+   page; from there, **Next →** goes to older posts and **← Previous** to newer
+   ones, and **← Back to the live posts** returns to the live page.
+7. **Another search.** Search another hashtag at any time: the page switches to
    it. The address of the page (for example `/?hashtag=java`) can be refreshed,
    bookmarked or shared to restart that search.
 
@@ -139,8 +143,9 @@ stopped** and an error.
 
 **The Delivery 1 pages** are still available: `/hashtag?hashtag=java` shows a
 static page of 40 results with **Next →** / **← Previous** pagination, and its
-own author analysis page. The home page falls back to them when JavaScript is
-disabled.
+own author analysis page. They are reached through **Older posts →**, and the
+home page falls back to them when JavaScript is disabled. A search typed on
+these pages starts a live search.
 
 ## Run the tests
 
