@@ -18,7 +18,10 @@
 
 @main("#" + hashtag + " - MAWA") {
     <section class="feed">
-        <form class="feed-search" action="/hashtag" method="get" role="search">
+        <a class="feed-back" href="@{"/?hashtag=" + java.net.URLEncoder.encode(hashtag, java.nio.charset.StandardCharsets.UTF_8)}">&larr; Back to the live posts of #@hashtag</a>
+
+        @* A search from this page starts a live search on the home page *@
+        <form class="feed-search" action="/" method="get" role="search">
             <span class="search-hash" aria-hidden="true">#</span>
             <input type="text" name="hashtag" value="@hashtag"
                    aria-label="Hashtag, without the # sign"

@@ -31,6 +31,8 @@
 	const readabilityPill = document.getElementById("live-readability");
 	const sentimentPill = document.getElementById("live-sentiment");
 	const authorsLink = document.getElementById("live-authors-link");
+	const olderBox = document.getElementById("live-older");
+	const olderLink = document.getElementById("live-older-link");
 
 	const wsUrl = (location.protocol === "https:" ? "wss://" : "ws://")
 		+ location.host + feed.dataset.wsPath;
@@ -171,11 +173,26 @@
 				addPost(post, true, true);
 			});
 		}
+		showOlderLink();
 		emptyBox.textContent = "No posts for #" + currentTag
 			+ " yet. New posts will appear here as soon as they are published.";
 		emptyBox.hidden = list.children.length > 0;
 		setStatus("Live · " + list.children.length
 			+ (list.children.length === 1 ? " post" : " posts"), true);
+	}
+
+	/**
+	 * Points the "Older posts" link to the Delivery 1 results page, starting
+	 * just after the oldest post shown (the last one in the list), so the
+	 * user can go on with Next and Previous from there.
+	 */
+	function showOlderLink() {
+		const oldest = list.lastElementChild;
+		olderBox.hidden = !oldest;
+		if (oldest) {
+			olderLink.href = "/hashtag?hashtag=" + encodeURIComponent(currentTag)
+				+ "&max_id=" + encodeURIComponent(oldest.dataset.id);
+		}
 	}
 
 	/** Adds one post card at the bottom, or at the top for a new post. */
@@ -313,6 +330,7 @@
 		list.replaceChildren();
 		shownIds.clear();
 		resetAnalysis();
+		olderBox.hidden = true;
 		emptyBox.hidden = true;
 		setStatus("Loading the latest posts…", false);
 		history.replaceState(null, "", "?hashtag=" + encodeURIComponent(tag));

@@ -786,3 +786,15 @@ main.container {
   font-weight: 600;
 }
 
+
+/* "Older posts" link under the live list, to the Delivery 1 pages */
+
+.live-older {
+  display: flex;
+  justify-content: center;
+  margin: 2rem 0;
+}
+
+.live-older[hidden] {
+  display: none;
+}

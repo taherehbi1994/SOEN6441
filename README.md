@@ -1,9 +1,13 @@
 # MAWA: Mastodon Analysis Web App
 
-A Play Framework (Java) web application that analyzes public Mastodon posts for a an input hashtag. 
-It features the overall post readability of the given posts, a sentiment analysis of them and
-shows the contribution of each author to the hashtag.
-This application is made for SOEN 6441, Delivery 1.
+A Play Framework (Java) web application that analyzes public Mastodon posts for
+an input hashtag. It shows the posts of a hashtag live, with new posts being pushed 
+to the page as they are published over a WebSocket. Each post in the search shows
+its readability, sentiment analysis, and the contribution of each author.
+
+This application is made for SOEN 6441.
+
+**Delivery 1**
 
 Feature | Team member |
 ---|---|
@@ -16,6 +20,19 @@ Sentiment analysis (happy, sad or neutral) | Maliheh Sharafi |
 Hashtag search | Amr Abdalla |
 Pagination | Amr Abdalla |
 Author analysis (authors with the most posts) | Amr Abdalla |
+
+**Delivery 2**
+
+Feature | Team member |
+---|---|
+Live updates from Mastodon: `HashtagFetcherActor` | Tahereh Bijani |
+Actor for readability: `ReadabilityActor` | Tahereh Bijani |
+The `SupervisorActor` and its restart strategy | Maliheh Sharafi |
+Actor for sentiment analysis: `SentimentActor` | Maliheh Sharafi |
+Per-post sentiment | Maliheh Sharafi |
+Live search over a WebSocket: `UserActor`, `/ws` endpoint | Amr Abdalla |
+Supervision of the fetchers in `UserActor` (death watch, with error shown to the user) | Amr Abdalla |
+Actor for author analysis: `AuthorAnalyzerActor`, with a WebSocket for live author ranking | Amr Abdalla |
 
 The architecture diagram is in [ARCHITECTURE.md](ARCHITECTURE.md), and the
 design document is in [DESIGN.md](DESIGN.md).
@@ -85,26 +102,29 @@ If the token is missing or wrong, Mastodon rejects the request and MAWA shows
 ## Using the application
 
 1. **Search.** On the home page, type a hashtag without the `#` (for example
-   `java`) and press **Search**. Hashtags may contain only letters, digits and underscores.
-2. **Read the results.** Each post shows its author, publication date and time,
-   language, content as plain text, visibility, and a **View on Mastodon** link
-   to the original post.
-3. **See the analysis of the page.** At the top of the results:
-   - the overall **sentiment** of the posts on the page: happy `:-)`, sad `:-(`
-     or neutral `:-|`;
-   - the page's **average readability**: Flesch Reading Ease and Grade Level;
-   - a **Top authors on this page →** link to the author analysis.
-4. **Post readability.** The **Readability** button on a post opens its details
+   `java`) and press **Search**. Hashtags may contain only letters, digits and
+   underscores.
+2. **Live posts.** The 10 latest posts of the hashtag appear right away. While
+   the page is open, new posts are added at the top as they are published
+   without refreshing the page. The status line
+   shows **Live** and the number of posts. Each post shows its author,
+   publication date and time, language, content as plain text, visibility, its
+   sentiment, and a **View on Mastodon** link to the original post.
+4. **Analysis of the search.** Above the posts, updated after every new post:
+   - the **average readability** of the posts: Flesch Reading Ease and Grade
+     Level;
+   - the overall **sentiment** of the posts: happy `:-)`, sad `:-(` or neutral
+     `:-|`.
+5. **Top authors.** The **Top authors, live →** link opens the author ranking of
+   the hashtag on its own page: every author, ranked by number of posts, with
+   the authors tied for the most posts marked as **Top contributor**. The
+   ranking is also live: it is updated as new posts arrive.
+6. **Post readability.** The **Readability** button on a post opens its details
    page, with that post's Flesch Reading Ease and Flesch-Kincaid Grade Level.
-5. **Author analysis.** The top authors page lists every author on the current
-   page, ranked by number of posts, with the authors tied for the most posts
-   marked as **Top contributor**.
-6. **More results.** Use **Next →** for older posts and **← Previous** to go back
-   to newer ones.
+7. **More results.** Use **Next → for** older posts and **← Previous** to go back to newer ones.
 
-If something goes wrong (empty or invalid hashtag, no posts, Mastodon
-unavailable, an HTTP error, a rejected token), MAWA shows a message and an
-appropriate HTTP status code instead of a stack trace.
+If something goes wrong (empty or invalid hashtag, no posts, Mastodon unavailable, an HTTP error, a rejected token),
+MAWA shows a message and an appropriate HTTP status code instead of a stack trace.
 
 ## Run the tests
 
@@ -120,7 +140,9 @@ network or token.
 **Note:** The `doc/` folder contains the generated Javadoc HTML for the submission, with
 private methods and the tests included.
 
-**Using the project with Eclipse.** you will need to run `sbt eclipse` in order to setup the environment in your Eclipse IDE. Jacoco coverage can also be run from within the IDE.
+**Using the project with Eclipse.** You will need to run `sbt eclipse` in order
+to set up the environment in your Eclipse IDE, and to run it again whenever the
+dependencies in `build.sbt` change.
 
 ## Main architectural decisions
 
@@ -130,34 +152,51 @@ private methods and the tests included.
 - **Mastodon is isolated behind an interface.** `MastodonClient` is the only
   place that knows where posts come from. `RestMastodonClient` implements it
   with Play's asynchronous `WSClient`, and Guice injects it through
-  `@ImplementedBy`. No Mastodon wrapper library is used.
+  `@ImplementedBy`.
 - **A source-independent domain model.** `Post`, `Account` and `PostPage` are
-  immutable records that do not depend on the REST API. The streaming API in
-  Delivery 2 can produce the same `Post`s, and the analysis code stays the same.
-- **Caching in the service layer.** `SearchService` caches each page under its
-  hashtag (case-insensitive) and pagination cursors, so a hashtag page is
-  requested from Mastodon only once. The cache stores the pending request
-  itself, so simultaneous requests for the same page share one API call. Failed
-  requests are removed so they can be retried. Every analysis page (sentiment,
-  readability, authors) reads its posts from this cache.
+  immutable records that do not depend on the REST API. The live updates use the
+  same `Post`s, and the analysis code is the same as in Delivery 1.
+- **Server push over a WebSocket, with one actor per user.** Each WebSocket
+  connection (each browser tab) gets its own `UserActor`, which keeps that
+  user's search history. Play's `ActorFlow` creates it and gives it the
+  connection; Pekko's `Adapter` lets it be a typed actor. When the tab closes,
+  the `UserActor` and all its children are stopped.
+- **One actor per task.** The `UserActor` coordinates; a `HashtagFetcherActor`
+  follows the hashtag of the current search; `ReadabilityActor`,
+  `SentimentActor` and `AuthorAnalyzerActor` each do one analysis. The analysis
+  actors reuse the Delivery 1 analyses (`Readability`, `SentimentAnalyzer`,
+  `AuthorAnalyzer`), so the operations are the same as in Delivery 1.
+- **Supervisor actor handles crashes.** The fetcher does not handle Mastodon
+  errors: it fails, and it is restarted with an exponential backoff (the
+  strategy of `SupervisorActor`), at most five times. The `UserActor` watches it
+  and tells the user when live updates stop.
 - **Asynchronous, non-blocking actions.** Every action that uses Mastodon
-  returns a `CompletionStage<Result>`. Nothing blocks waiting for a result.
-- **Analysis as separate, stateless components.** `SentimentAnalyzer`,
-  `Readability` and `AuthorAnalyzer` each take a list of posts and return a
-  result, using Java Streams for the processing. They know nothing about HTTP
-  or Mastodon, so they can be reused unchanged for streamed posts in Delivery 2.
+  returns a `CompletionStage<Result>`. Nothing blocks actors.
 - **Pagination with Mastodon's cursors.** Each request asks for at most 40 posts
   (`limit=40`). The older and newer cursors come from Mastodon's `Link` header
   and are sent back as `max_id` and `min_id`.
 
 ## Assumptions and limitations
 
-- **Analyses cover the current page only.** Sentiment, average readability and
-  the author ranking are computed for the up-to-40 posts on the page being
-  viewed, not for every post ever made with the hashtag.
-- **The cache never expires.** A page already loaded is not fetched again until
-  the application restarts, so new posts appear only after a restart. The cache
-  is held in memory and is lost on restart.
+- **Live updates poll Mastodon.** The fetcher asks the Mastodon REST API for
+  new posts every 10 seconds; Mastodon's streaming API is not used.
+  This makes new posts appear up to 10 seconds after they are published.
+- **Analyses cover the posts of the search.** On the live pages, readability,
+  sentiment and the author ranking are computed for all the posts received since
+  the search started.
+- **Each page has its own connection.** The live posts page and the live author
+  ranking page each open their own WebSocket, so each has its own `UserActor`
+  and its own posts. The search history is kept per connection and is lost
+  when the page is closed or refreshed.
+- **Live updates stop after repeated failures.** If Mastodon cannot be reached
+  for the five restarts of the fetcher (about half a minute to a minute), live
+  updates stop and the user has to search again. If more than 10 posts were
+  published while Mastodon was unreachable, only the 10 latest are shown.
+- **The list of posts keeps growing.** A page left open keeps every post it
+  received.
+- **Post readability of new posts.** The **Readability** page finds posts
+  through the Delivery 1 cache, so a post published after the hashtag was first
+  loaded may not be found ("Post not found").
 - **Hashtag format.** Only letters `A–Z`, digits and underscores are accepted,
   so hashtags in non-Latin scripts are rejected.
 - **Sentiment.** Based on our own lists of happy and sad words, emojis and
