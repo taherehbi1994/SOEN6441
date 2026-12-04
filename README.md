@@ -105,26 +105,25 @@ authentication failed. Please verify access token."
 
 1. **Search.** On the home page, type a hashtag without the `#` (for example
    `java`) and press **Search**. Hashtags may contain only letters, digits and
-   underscores. The page does not reload: the search is sent to the server over
-   a WebSocket.
+   underscores.
 2. **Live posts.** The 10 latest posts of the hashtag appear right away. While
    the page is open, new posts are added at the top as they are published
-   (highlighted for a few seconds), without refreshing the page. The status line
+   without refreshing the page. The status line
    shows **Live** and the number of posts. Each post shows its author,
    publication date and time, language, content as plain text, visibility, its
    sentiment, and a **View on Mastodon** link to the original post.
-3. **Analysis of the search.** Above the posts, updated after every new post:
+4. **Analysis of the search.** Above the posts, updated after every new post:
    - the **average readability** of the posts: Flesch Reading Ease and Grade
      Level;
    - the overall **sentiment** of the posts: happy `:-)`, sad `:-(` or neutral
      `:-|`.
-4. **Top authors.** The **Top authors, live →** link opens the author ranking of
+5. **Top authors.** The **Top authors, live →** link opens the author ranking of
    the hashtag on its own page: every author, ranked by number of posts, with
    the authors tied for the most posts marked as **Top contributor**. The
    ranking is also live: it is updated as new posts arrive.
-5. **Post readability.** The **Readability** button on a post opens its details
+6. **Post readability.** The **Readability** button on a post opens its details
    page, with that post's Flesch Reading Ease and Flesch-Kincaid Grade Level.
-6. **Another search.** Search another hashtag at any time: the page switches to
+7. **Another search.** Search another hashtag at any time: the page switches to
    it. The address of the page (for example `/?hashtag=java`) can be refreshed,
    bookmarked or shared to restart that search.
 
